@@ -3,119 +3,713 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Interactive Scientific Calculator with DEG/RAD trigonometry, calculation history, keyboard shortcuts, and dark/light themes.">
-  <title>Scientific Calculator</title>
+  <meta name="description" content="Engineering Scientific Calculator & Interactive 2D Graph Plotter — multi-function Cartesian/Polar/Parametric graphing, calculus (derivative/integral/roots), complex numbers, matrix/linear solver, base-N programmer mode, and engineering units.">
+  <title>SciCalc Studio — Engineering Scientific Calculator & 2D Graph Plotter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
   <div class="app-shell">
-    <header class="app-header">
+    <!-- Top Studio App Bar -->
+    <header class="app-header glass-card">
       <div class="brand">
-        <span class="brand-icon" aria-hidden="true">∑</span>
-        <div>
-          <h1 class="brand-title">Scientific Calculator</h1>
-          <p class="brand-subtitle">Safe parser · Keyboard ready</p>
+        <div class="brand-icon" aria-hidden="true">∫</div>
+        <div class="brand-copy">
+          <h1 class="brand-title">SciCalc Studio</h1>
+          <p class="brand-subtitle">Engineering Scientific Workbench &amp; 2D Grapher</p>
         </div>
       </div>
 
       <div class="header-controls">
-        <div class="angle-toggle" role="group" aria-label="Angle unit">
-          <button type="button" id="btn-deg" class="mode-btn active" data-mode="DEG" aria-pressed="true">DEG</button>
-          <button type="button" id="btn-rad" class="mode-btn" data-mode="RAD" aria-pressed="false">RAD</button>
+        <!-- Angle Mode -->
+        <div class="segmented" role="group" aria-label="Angle unit">
+          <button type="button" class="seg-btn active" data-angle="DEG" aria-pressed="true">DEG</button>
+          <button type="button" class="seg-btn" data-angle="RAD" aria-pressed="false">RAD</button>
+          <button type="button" class="seg-btn" data-angle="GRAD" aria-pressed="false">GRAD</button>
         </div>
 
-        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to light theme" title="Toggle Dark / Light theme">
+        <!-- Number Display Format -->
+        <div class="format-group">
+          <div class="segmented" role="group" aria-label="Number format">
+            <button type="button" class="seg-btn active" data-format="NORM" aria-pressed="true">NORM</button>
+            <button type="button" class="seg-btn" data-format="ENG" aria-pressed="false">ENG</button>
+            <button type="button" class="seg-btn" data-format="SCI" aria-pressed="false">SCI</button>
+            <button type="button" class="seg-btn" data-format="FIX" aria-pressed="false">FIX</button>
+          </div>
+          <label class="decimals-control" id="decimals-control" title="Decimal precision for FIX/SCI/ENG">
+            <span>dec</span>
+            <input type="number" id="decimals-input" min="0" max="10" value="3" aria-label="Decimal places">
+          </label>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button type="button" id="theme-toggle" class="pill-btn" aria-label="Switch to light theme" title="Toggle Dark / Light theme">
           <span class="theme-icon" aria-hidden="true">☀️</span>
           <span class="theme-label">Light</span>
         </button>
       </div>
     </header>
 
-    <main class="workspace">
-      <section class="calculator" aria-label="Scientific Calculator">
-        <div class="display-panel" aria-live="polite">
-          <div class="display-meta">
-            <span id="angle-badge" class="badge">DEG</span>
-            <span id="expression-history-line" class="previous-expression" aria-label="Previous expression"></span>
+    <!-- Main Workbench Navigation Tabs -->
+    <nav class="workbench-nav glass-card" role="tablist" aria-label="Engineering workbench sections">
+      <button type="button" class="tab-btn active" role="tab" id="tab-btn-scientific" data-tab="scientific" aria-selected="true" aria-controls="panel-scientific">
+        <span class="tab-icon" aria-hidden="true">∑</span>
+        <span>Scientific &amp; Graph</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-matrix" data-tab="matrix" aria-selected="false" aria-controls="panel-matrix">
+        <span class="tab-icon" aria-hidden="true">⊞</span>
+        <span>Matrix &amp; Linear</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-complex" data-tab="complex" aria-selected="false" aria-controls="panel-complex">
+        <span class="tab-icon" aria-hidden="true">∠</span>
+        <span>Complex &amp; Phasors</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-solver" data-tab="solver" aria-selected="false" aria-controls="panel-solver">
+        <span class="tab-icon" aria-hidden="true">∂</span>
+        <span>Solver, Calc &amp; Units</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-programmer" data-tab="programmer" aria-selected="false" aria-controls="panel-programmer">
+        <span class="tab-icon" aria-hidden="true">0x</span>
+        <span>Programmer (Base-N)</span>
+      </button>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: SCIENTIFIC CALCULATOR + LIVE 2D GRAPH SPLIT VIEW             -->
+    <!-- =================================================================== -->
+    <main class="tab-panels">
+      <section class="tab-panel active" id="panel-scientific" role="tabpanel" aria-labelledby="tab-btn-scientific">
+        <!-- Mobile Sub-View Switcher -->
+        <div class="mobile-split-nav" role="group" aria-label="Mobile view switcher">
+          <button type="button" class="mobile-sub-btn active" data-subview="calc">Calculator</button>
+          <button type="button" class="mobile-sub-btn" data-subview="graph">2D Graph</button>
+          <button type="button" class="mobile-sub-btn" data-subview="history">History</button>
+        </div>
+
+        <div class="split-workbench" data-mobile-view="calc">
+          <!-- LEFT COLUMN: Scientific Calculator + Constants + History -->
+          <div class="calc-column">
+            <section class="calculator glass-card" aria-label="Scientific Calculator">
+              <!-- Display Panel -->
+              <div class="display-panel" aria-live="polite">
+                <div class="display-meta">
+                  <div class="badge-row">
+                    <span id="angle-badge" class="badge badge-accent">DEG</span>
+                    <span id="format-badge" class="badge">NORM</span>
+                    <span id="memory-badge" class="badge badge-warn" hidden title="Memory register value">M: 0</span>
+                  </div>
+                  <div class="display-meta-right">
+                    <button type="button" id="btn-send-to-graph" class="mini-chip-btn" title="Plot current expression on 2D Graph">Plot →</button>
+                    <span id="expression-history-line" class="previous-expression" aria-label="Previous expression"></span>
+                  </div>
+                </div>
+
+                <input
+                  type="text"
+                  id="display-expression"
+                  class="display-expression-input"
+                  value=""
+                  placeholder="0  (try: a = 9.81 or sin(30) + nCr(5,2))"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Mathematical expression input"
+                >
+
+                <div class="display-footer-row">
+                  <span id="display-eng-chip" class="eng-si-chip" hidden></span>
+                  <div id="display-preview" class="display-preview" aria-label="Live preview or status"></div>
+                </div>
+              </div>
+
+              <!-- User Variables Bar -->
+              <div class="variables-bar" id="variables-bar" aria-label="User-defined variables">
+                <span class="bar-label">Vars:</span>
+                <div id="variables-list" class="variables-list">
+                  <span class="vars-hint">Define with <code>a = 9.81</code></span>
+                </div>
+              </div>
+
+              <!-- Memory & Utility Row -->
+              <div class="memory-bar" role="group" aria-label="Memory registers and drawers">
+                <button type="button" class="mem-btn" data-mem="MC" title="Memory Clear">MC</button>
+                <button type="button" class="mem-btn" data-mem="MR" title="Memory Recall">MR</button>
+                <button type="button" class="mem-btn" data-mem="M+" title="Add current value to Memory">M+</button>
+                <button type="button" class="mem-btn" data-mem="M-" title="Subtract current value from Memory">M−</button>
+                <button type="button" class="mem-btn" data-mem="MS" title="Store current value to Memory">MS</button>
+                <div class="mem-spacer"></div>
+                <button type="button" id="btn-toggle-2nd" class="drawer-toggle-btn" aria-pressed="false" title="Toggle Hyperbolic & Combinatorics layer">2nd / Hyp</button>
+                <button type="button" id="btn-toggle-constants" class="drawer-toggle-btn" aria-expanded="false" title="Toggle Physical Constants drawer">Const</button>
+              </div>
+
+              <!-- Collapsible Physical Constants Drawer -->
+              <div id="constants-drawer" class="constants-drawer" hidden>
+                <div class="drawer-header">
+                  <span class="drawer-title">CODATA Physical Constants (click to insert)</span>
+                  <button type="button" id="close-constants" class="text-btn">Hide</button>
+                </div>
+                <div id="constants-grid" class="constants-grid"></div>
+              </div>
+
+              <!-- Scientific Keypad (Primary & 2nd/Hyp Layer) -->
+              <div class="keypad" id="keypad" role="group" aria-label="Calculator keys">
+                <!-- Dynamic Scientific Rows (Row 1-2 switch between Primary and 2nd/Hyp/Comb) -->
+                <button type="button" class="key key-fn" data-primary-label="sin" data-primary-insert="sin(" data-alt-label="sinh" data-alt-insert="sinh(" data-insert="sin(">sin</button>
+                <button type="button" class="key key-fn" data-primary-label="cos" data-primary-insert="cos(" data-alt-label="cosh" data-alt-insert="cosh(" data-insert="cos(">cos</button>
+                <button type="button" class="key key-fn" data-primary-label="tan" data-primary-insert="tan(" data-alt-label="tanh" data-alt-insert="tanh(" data-insert="tan(">tan</button>
+                <button type="button" class="key key-fn" data-primary-label="log" data-primary-insert="log(" data-alt-label="log₂" data-alt-insert="log2(" data-insert="log(">log</button>
+                <button type="button" class="key key-fn" data-primary-label="ln" data-primary-insert="ln(" data-alt-label="exp" data-alt-insert="exp(" data-insert="ln(">ln</button>
+
+                <button type="button" class="key key-fn" data-primary-label="asin" data-primary-insert="asin(" data-alt-label="asinh" data-alt-insert="asinh(" data-insert="asin(">asin</button>
+                <button type="button" class="key key-fn" data-primary-label="acos" data-primary-insert="acos(" data-alt-label="acosh" data-alt-insert="acosh(" data-insert="acos(">acos</button>
+                <button type="button" class="key key-fn" data-primary-label="atan" data-primary-insert="atan(" data-alt-label="atanh" data-alt-insert="atanh(" data-insert="atan(">atan</button>
+                <button type="button" class="key key-fn" data-primary-label="nCr" data-primary-insert="nCr(" data-alt-label="gcd" data-alt-insert="gcd(" data-insert="nCr(">nCr</button>
+                <button type="button" class="key key-fn" data-primary-label="nPr" data-primary-insert="nPr(" data-alt-label="lcm" data-alt-insert="lcm(" data-insert="nPr(">nPr</button>
+
+                <!-- Row 3: Roots, powers, factorial, parens, comma -->
+                <button type="button" class="key key-fn" data-primary-label="√" data-primary-insert="√(" data-alt-label="∛" data-alt-insert="cbrt(" data-insert="√(">√</button>
+                <button type="button" class="key key-fn" data-primary-label="xʸ" data-primary-insert="^" data-alt-label="abs" data-alt-insert="abs(" data-insert="^" data-key="^">x<sup>y</sup></button>
+                <button type="button" class="key key-fn" data-primary-label="x!" data-primary-insert="!" data-alt-label="mod" data-alt-insert=" mod " data-insert="!" data-key="!">x!</button>
+                <button type="button" class="key key-fn" data-insert="(" data-key="(">(</button>
+                <button type="button" class="key key-fn" data-insert=")" data-key=")">)</button>
+
+                <!-- Row 4: Constants/vars + Backspace + AC -->
+                <button type="button" class="key key-fn" data-primary-label="π" data-primary-insert="π" data-alt-label="φ" data-alt-insert="φ" data-insert="π">π</button>
+                <button type="button" class="key key-fn" data-primary-label="e" data-primary-insert="e" data-alt-label="floor" data-alt-insert="floor(" data-insert="e">e</button>
+                <button type="button" class="key key-fn" data-primary-label="x" data-primary-insert="x" data-alt-label="round" data-alt-insert="round(" data-insert="x">x</button>
+                <button type="button" class="key key-action" data-action="backspace" data-key="Backspace" aria-label="Backspace">⌫</button>
+                <button type="button" class="key key-danger" data-action="clear" data-key="Escape" aria-label="Clear all">AC</button>
+
+                <!-- Row 5: , 7 8 9 ÷ -->
+                <button type="button" class="key key-fn" data-primary-label="," data-primary-insert="," data-alt-label="ceil" data-alt-insert="ceil(" data-insert=",">,</button>
+                <button type="button" class="key key-num" data-insert="7" data-key="7">7</button>
+                <button type="button" class="key key-num" data-insert="8" data-key="8">8</button>
+                <button type="button" class="key key-num" data-insert="9" data-key="9">9</button>
+                <button type="button" class="key key-op" data-insert="÷" data-key="/" aria-label="Divide">÷</button>
+
+                <!-- Row 6: = (assign) 4 5 6 × -->
+                <button type="button" class="key key-fn" data-primary-label="%" data-primary-insert="%" data-alt-label="var =" data-alt-insert=" = " data-insert="%" data-key="%">%</button>
+                <button type="button" class="key key-num" data-insert="4" data-key="4">4</button>
+                <button type="button" class="key key-num" data-insert="5" data-key="5">5</button>
+                <button type="button" class="key key-num" data-insert="6" data-key="6">6</button>
+                <button type="button" class="key key-op" data-insert="×" data-key="*" aria-label="Multiply">×</button>
+
+                <!-- Row 7: Ans 1 2 3 − -->
+                <button type="button" class="key key-fn" data-insert="Ans" aria-label="Previous answer">Ans</button>
+                <button type="button" class="key key-num" data-insert="1" data-key="1">1</button>
+                <button type="button" class="key key-num" data-insert="2" data-key="2">2</button>
+                <button type="button" class="key key-num" data-insert="3" data-key="3">3</button>
+                <button type="button" class="key key-op" data-insert="-" data-key="-" aria-label="Subtract">−</button>
+
+                <!-- Row 8: ± 0 . = + -->
+                <button type="button" class="key key-fn" data-action="negate" aria-label="Toggle sign">±</button>
+                <button type="button" class="key key-num" data-insert="0" data-key="0">0</button>
+                <button type="button" class="key key-num" data-insert="." data-key=".">.</button>
+                <button type="button" class="key key-equals" data-action="evaluate" data-key="Enter" aria-label="Evaluate">=</button>
+                <button type="button" class="key key-op" data-insert="+" data-key="+" aria-label="Add">+</button>
+              </div>
+            </section>
+
+            <!-- Compact History Card -->
+            <aside class="history-panel glass-card" aria-label="Calculation History">
+              <div class="panel-header-row">
+                <h2 class="panel-title">History</h2>
+                <button type="button" id="clear-history" class="text-btn">Clear</button>
+              </div>
+              <ul id="history-list" class="history-list"></ul>
+              <p id="history-empty" class="history-empty">
+                No calculations yet — click any evaluated entry to reuse it.
+              </p>
+            </aside>
           </div>
-          <output id="display-expression" class="display-expression" aria-label="Current expression">0</output>
-          <div id="display-preview" class="display-preview" aria-label="Live preview or status"></div>
+
+          <!-- RIGHT COLUMN: Interactive 2D Graph Plotter -->
+          <section class="graph-column glass-card" aria-label="Interactive 2D Graph Plotter">
+            <div class="graph-topbar">
+              <div class="segmented" role="group" aria-label="Graph coordinate mode">
+                <button type="button" class="seg-btn active" data-graph-mode="cartesian" aria-pressed="true">Cartesian y=f(x)</button>
+                <button type="button" class="seg-btn" data-graph-mode="polar" aria-pressed="false">Polar r=f(θ)</button>
+                <button type="button" class="seg-btn" data-graph-mode="parametric" aria-pressed="false">Parametric (x,y)</button>
+              </div>
+
+              <div class="graph-tools">
+                <button type="button" id="graph-zoom-in" class="tool-icon-btn" title="Zoom In">+</button>
+                <button type="button" id="graph-zoom-out" class="tool-icon-btn" title="Zoom Out">−</button>
+                <button type="button" id="graph-reset" class="tool-chip-btn" title="Reset viewport to [-10, 10]">Reset</button>
+                <button type="button" id="graph-grid-toggle" class="tool-chip-btn active" aria-pressed="true" title="Toggle gridlines">Grid</button>
+                <button type="button" id="graph-export-png" class="tool-chip-btn accent" title="Download graph as PNG">Export PNG</button>
+              </div>
+            </div>
+
+            <!-- Preset Engineering Curves Strip -->
+            <div class="preset-strip" id="graph-presets" aria-label="Preset engineering curves"></div>
+
+            <!-- Mode-specific Function Inputs -->
+            <div id="graph-inputs-cartesian" class="graph-fn-list">
+              <div class="fn-row" data-fn-index="0">
+                <input type="checkbox" class="fn-toggle" checked aria-label="Show f1">
+                <button type="button" class="fn-active-pill active" data-active-fn="0" title="Select f1 for calculus analysis">
+                  <span class="color-dot" style="background:#38bdf8"></span>f₁(x)
+                </button>
+                <input type="text" class="fn-input" value="exp(-0.2*x)*sin(3*x)" placeholder="e.g. exp(-0.2*x)*sin(3*x)" spellcheck="false" aria-label="Function f1 of x">
+                <span class="fn-error" hidden></span>
+              </div>
+              <div class="fn-row" data-fn-index="1">
+                <input type="checkbox" class="fn-toggle" aria-label="Show f2">
+                <button type="button" class="fn-active-pill" data-active-fn="1" title="Select f2 for calculus analysis">
+                  <span class="color-dot" style="background:#a78bfa"></span>f₂(x)
+                </button>
+                <input type="text" class="fn-input" value="0.25*x^2 - 2" placeholder="e.g. x^3 - 3*x" spellcheck="false" aria-label="Function f2 of x">
+                <span class="fn-error" hidden></span>
+              </div>
+              <div class="fn-row" data-fn-index="2">
+                <input type="checkbox" class="fn-toggle" aria-label="Show f3">
+                <button type="button" class="fn-active-pill" data-active-fn="2" title="Select f3 for calculus analysis">
+                  <span class="color-dot" style="background:#34d399"></span>f₃(x)
+                </button>
+                <input type="text" class="fn-input" value="sin(x)/x" placeholder="e.g. sin(x)/x" spellcheck="false" aria-label="Function f3 of x">
+                <span class="fn-error" hidden></span>
+              </div>
+              <div class="fn-row" data-fn-index="3">
+                <input type="checkbox" class="fn-toggle" aria-label="Show f4">
+                <button type="button" class="fn-active-pill" data-active-fn="3" title="Select f4 for calculus analysis">
+                  <span class="color-dot" style="background:#fb923c"></span>f₄(x)
+                </button>
+                <input type="text" class="fn-input" value="" placeholder="Optional 4th function (e.g. tan(x))" spellcheck="false" aria-label="Function f4 of x">
+                <span class="fn-error" hidden></span>
+              </div>
+            </div>
+
+            <div id="graph-inputs-polar" class="graph-special-inputs" hidden>
+              <div class="inline-field grow">
+                <label for="polar-expr">r(θ) =</label>
+                <input type="text" id="polar-expr" value="3*cos(4*theta)" spellcheck="false">
+              </div>
+              <div class="inline-field narrow">
+                <label for="polar-min">θ min</label>
+                <input type="text" id="polar-min" value="0" spellcheck="false">
+              </div>
+              <div class="inline-field narrow">
+                <label for="polar-max">θ max</label>
+                <input type="text" id="polar-max" value="2*pi" spellcheck="false">
+              </div>
+              <span id="polar-error" class="fn-error" hidden></span>
+            </div>
+
+            <div id="graph-inputs-parametric" class="graph-special-inputs" hidden>
+              <div class="inline-field grow">
+                <label for="param-x">x(t) =</label>
+                <input type="text" id="param-x" value="3*sin(3*t)" spellcheck="false">
+              </div>
+              <div class="inline-field grow">
+                <label for="param-y">y(t) =</label>
+                <input type="text" id="param-y" value="3*sin(2*t)" spellcheck="false">
+              </div>
+              <div class="inline-field narrow">
+                <label for="param-min">t min</label>
+                <input type="text" id="param-min" value="0" spellcheck="false">
+              </div>
+              <div class="inline-field narrow">
+                <label for="param-max">t max</label>
+                <input type="text" id="param-max" value="2*pi" spellcheck="false">
+              </div>
+              <span id="param-error" class="fn-error" hidden></span>
+            </div>
+
+            <!-- Interactive HiDPI Canvas -->
+            <div class="canvas-stage">
+              <canvas id="graph-canvas" aria-label="Interactive 2D mathematical graph canvas"></canvas>
+              <div id="graph-hover-readout" class="hover-pill">Scroll to zoom · Drag to pan · Hover for (x, y) &amp; f′(x)</div>
+            </div>
+
+            <!-- Live Engineering Analysis Strip (Cartesian) -->
+            <div id="graph-analysis-bar" class="graph-analysis-bar">
+              <div class="analysis-controls">
+                <span class="analysis-target">Analyze <strong id="analysis-fn-label">f₁(x)</strong>:</span>
+                <button type="button" id="btn-graph-roots" class="action-chip-btn">Find Roots</button>
+                <div class="integral-inputs">
+                  <span class="int-sym">∫</span>
+                  <input type="text" id="graph-int-a" value="0" aria-label="Lower integral bound a" title="Lower bound a (accepts pi, etc.)">
+                  <span>to</span>
+                  <input type="text" id="graph-int-b" value="pi" aria-label="Upper integral bound b" title="Upper bound b (accepts pi, etc.)">
+                  <button type="button" id="btn-graph-integral" class="action-chip-btn primary">Integrate &amp; Shade</button>
+                </div>
+                <button type="button" id="btn-graph-clear-overlays" class="text-btn">Clear</button>
+              </div>
+              <div id="graph-analysis-output" class="analysis-output"></div>
+            </div>
+          </section>
         </div>
-
-        <div class="keypad" role="group" aria-label="Calculator keys">
-          <!-- Row 1: Inverse trig & angle/clear -->
-          <button type="button" class="key key-fn" data-insert="asin(" aria-label="Arc sine">asin</button>
-          <button type="button" class="key key-fn" data-insert="acos(" aria-label="Arc cosine">acos</button>
-          <button type="button" class="key key-fn" data-insert="atan(" aria-label="Arc tangent">atan</button>
-          <button type="button" class="key key-action" data-action="backspace" data-key="Backspace" aria-label="Backspace">⌫</button>
-          <button type="button" class="key key-danger" data-action="clear" data-key="Escape" aria-label="Clear all">AC</button>
-
-          <!-- Row 2: Trig & logs -->
-          <button type="button" class="key key-fn" data-insert="sin(" aria-label="Sine">sin</button>
-          <button type="button" class="key key-fn" data-insert="cos(" aria-label="Cosine">cos</button>
-          <button type="button" class="key key-fn" data-insert="tan(" aria-label="Tangent">tan</button>
-          <button type="button" class="key key-fn" data-insert="log(" aria-label="Logarithm base 10">log</button>
-          <button type="button" class="key key-fn" data-insert="ln(" aria-label="Natural logarithm">ln</button>
-
-          <!-- Row 3: Powers, roots, factorial, parentheses -->
-          <button type="button" class="key key-fn" data-insert="√(" aria-label="Square root">√</button>
-          <button type="button" class="key key-fn" data-insert="^" data-key="^" aria-label="Power">x<sup>y</sup></button>
-          <button type="button" class="key key-fn" data-insert="!" data-key="!" aria-label="Factorial">x!</button>
-          <button type="button" class="key key-fn" data-insert="(" data-key="(" aria-label="Open parenthesis">(</button>
-          <button type="button" class="key key-fn" data-insert=")" data-key=")" aria-label="Close parenthesis">)</button>
-
-          <!-- Row 4: Constants & 7 8 9 ÷ -->
-          <button type="button" class="key key-fn" data-insert="π" aria-label="Pi constant">π</button>
-          <button type="button" class="key key-num" data-insert="7" data-key="7">7</button>
-          <button type="button" class="key key-num" data-insert="8" data-key="8">8</button>
-          <button type="button" class="key key-num" data-insert="9" data-key="9">9</button>
-          <button type="button" class="key key-op" data-insert="÷" data-key="/" aria-label="Divide">÷</button>
-
-          <!-- Row 5: e & 4 5 6 × -->
-          <button type="button" class="key key-fn" data-insert="e" aria-label="Euler number e">e</button>
-          <button type="button" class="key key-num" data-insert="4" data-key="4">4</button>
-          <button type="button" class="key key-num" data-insert="5" data-key="5">5</button>
-          <button type="button" class="key key-num" data-insert="6" data-key="6">6</button>
-          <button type="button" class="key key-op" data-insert="×" data-key="*" aria-label="Multiply">×</button>
-
-          <!-- Row 6: % & 1 2 3 − -->
-          <button type="button" class="key key-fn" data-insert="%" data-key="%" aria-label="Percent or modulo">%</button>
-          <button type="button" class="key key-num" data-insert="1" data-key="1">1</button>
-          <button type="button" class="key key-num" data-insert="2" data-key="2">2</button>
-          <button type="button" class="key key-num" data-insert="3" data-key="3">3</button>
-          <button type="button" class="key key-op" data-insert="-" data-key="-" aria-label="Subtract">−</button>
-
-          <!-- Row 7: Ans, 0, ., =, + -->
-          <button type="button" class="key key-fn" data-insert="Ans" aria-label="Previous answer">Ans</button>
-          <button type="button" class="key key-num" data-insert="0" data-key="0">0</button>
-          <button type="button" class="key key-num" data-insert="." data-key="." aria-label="Decimal point">.</button>
-          <button type="button" class="key key-equals" data-action="evaluate" data-key="Enter" aria-label="Equals">=</button>
-          <button type="button" class="key key-op" data-insert="+" data-key="+" aria-label="Add">+</button>
-        </div>
-
-        <footer class="shortcuts-bar" aria-label="Keyboard shortcuts">
-          <span><kbd>0-9</kbd> <kbd>+ − * / ^</kbd> Input</span>
-          <span><kbd>Enter</kbd> Evaluate</span>
-          <span><kbd>⌫</kbd> Delete</span>
-          <span><kbd>Esc</kbd> Clear</span>
-        </footer>
       </section>
 
-      <aside class="history-panel" aria-label="Calculation History">
-        <div class="history-header">
-          <h2 class="history-title">History</h2>
-          <button type="button" id="clear-history" class="text-btn" aria-label="Clear calculation history">Clear</button>
+      <!-- =================================================================== -->
+      <!-- TAB 2: MATRIX & LINEAR SYSTEMS (Ax = b)                             -->
+      <!-- =================================================================== -->
+      <section class="tab-panel" id="panel-matrix" role="tabpanel" aria-labelledby="tab-btn-matrix" hidden>
+        <div class="module-grid matrix-layout">
+          <div class="glass-card module-card">
+            <div class="panel-header-row wrap">
+              <div>
+                <h2 class="module-title">Matrix &amp; Linear Systems</h2>
+                <p class="module-subtitle">Perform matrix algebra, determinant, transpose, inverse, and Gaussian elimination for <code>Ax = b</code>.</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Matrix size">
+                <button type="button" class="seg-btn active" data-matrix-size="2">2×2</button>
+                <button type="button" class="seg-btn" data-matrix-size="3">3×3</button>
+              </div>
+            </div>
+
+            <div class="preset-strip" id="matrix-presets">
+              <button type="button" class="preset-chip" data-mat-preset="system">Linear System</button>
+              <button type="button" class="preset-chip" data-mat-preset="rotation">Rotation 45°</button>
+              <button type="button" class="preset-chip" data-mat-preset="identity">Identity</button>
+              <button type="button" class="preset-chip" data-mat-preset="clear">Zero</button>
+            </div>
+
+            <div class="matrices-input-row">
+              <div class="matrix-box">
+                <h3 class="subcard-title">Matrix A</h3>
+                <div id="matrix-a-grid" class="matrix-grid"></div>
+              </div>
+              <div class="matrix-box">
+                <h3 class="subcard-title">Matrix B</h3>
+                <div id="matrix-b-grid" class="matrix-grid"></div>
+              </div>
+              <div class="matrix-box vector-box">
+                <h3 class="subcard-title">Vector b</h3>
+                <div id="vector-b-grid" class="vector-grid"></div>
+              </div>
+            </div>
+
+            <div class="op-button-row" role="group" aria-label="Matrix operations">
+              <button type="button" class="primary-btn" data-mat-op="add">A + B</button>
+              <button type="button" class="primary-btn" data-mat-op="sub">A − B</button>
+              <button type="button" class="primary-btn" data-mat-op="mul">A × B</button>
+              <button type="button" class="primary-btn" data-mat-op="det">det(A)</button>
+              <button type="button" class="primary-btn" data-mat-op="transpose">Aᵀ</button>
+              <button type="button" class="primary-btn" data-mat-op="inverse">A⁻¹</button>
+              <button type="button" class="accent-btn" data-mat-op="solve">Solve Ax = b</button>
+            </div>
+          </div>
+
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h3 class="panel-title">Computation Result</h3>
+              <span id="matrix-op-badge" class="badge badge-accent">Ready</span>
+            </div>
+            <div id="matrix-result-area" class="result-stage">
+              <p class="empty-note">Select an operation to compute matrix results or solve <code>Ax = b</code> with Gaussian elimination steps.</p>
+            </div>
+          </div>
         </div>
-        <ul id="history-list" class="history-list"></ul>
-        <p id="history-empty" class="history-empty">
-          No calculations yet.<br>
-          Evaluated expressions will appear here — click any item to reuse it.
-        </p>
-      </aside>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: COMPLEX NUMBERS & AC PHASORS                                 -->
+      <!-- =================================================================== -->
+      <section class="tab-panel" id="panel-complex" role="tabpanel" aria-labelledby="tab-btn-complex" hidden>
+        <div class="module-grid complex-layout">
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <div>
+                <h2 class="module-title">Complex Numbers &amp; AC Phasors</h2>
+                <p class="module-subtitle">Seamless Rectangular (<code>a + bi</code>) &amp; Polar (<code>r ∠ θ°</code>) arithmetic with parallel AC impedance <code>Z₁ || Z₂</code>.</p>
+              </div>
+            </div>
+
+            <div class="phasor-inputs-grid">
+              <!-- Z1 -->
+              <div class="subcard">
+                <div class="panel-header-row">
+                  <h3 class="subcard-title"><span class="color-dot" style="background:#38bdf8"></span>Operand Z₁</h3>
+                  <div class="segmented small">
+                    <button type="button" class="seg-btn active" data-z-mode="z1:rect">Rect</button>
+                    <button type="button" class="seg-btn" data-z-mode="z1:polar">Polar</button>
+                  </div>
+                </div>
+                <div class="dual-field-row" id="z1-rect-fields">
+                  <label><span>Real (a)</span><input type="number" step="any" id="z1-re" value="4"></label>
+                  <label><span>Imag (b)</span><input type="number" step="any" id="z1-im" value="3"></label>
+                </div>
+                <div class="dual-field-row" id="z1-polar-fields" hidden>
+                  <label><span>Magnitude (r)</span><input type="number" step="any" id="z1-r" value="5"></label>
+                  <label><span>Phase (θ°)</span><input type="number" step="any" id="z1-deg" value="36.8699"></label>
+                </div>
+                <div id="z1-alt-readout" class="alt-readout">5 ∠ 36.87°</div>
+              </div>
+
+              <!-- Z2 -->
+              <div class="subcard">
+                <div class="panel-header-row">
+                  <h3 class="subcard-title"><span class="color-dot" style="background:#a78bfa"></span>Operand Z₂</h3>
+                  <div class="segmented small">
+                    <button type="button" class="seg-btn active" data-z-mode="z2:rect">Rect</button>
+                    <button type="button" class="seg-btn" data-z-mode="z2:polar">Polar</button>
+                  </div>
+                </div>
+                <div class="dual-field-row" id="z2-rect-fields">
+                  <label><span>Real (a)</span><input type="number" step="any" id="z2-re" value="2"></label>
+                  <label><span>Imag (b)</span><input type="number" step="any" id="z2-im" value="-4"></label>
+                </div>
+                <div class="dual-field-row" id="z2-polar-fields" hidden>
+                  <label><span>Magnitude (r)</span><input type="number" step="any" id="z2-r" value="4.4721"></label>
+                  <label><span>Phase (θ°)</span><input type="number" step="any" id="z2-deg" value="-63.4349"></label>
+                </div>
+                <div id="z2-alt-readout" class="alt-readout">4.4721 ∠ −63.435°</div>
+              </div>
+            </div>
+
+            <div class="op-button-row" role="group" aria-label="Complex operations">
+              <button type="button" class="primary-btn" data-complex-op="add">Z₁ + Z₂</button>
+              <button type="button" class="primary-btn" data-complex-op="sub">Z₁ − Z₂</button>
+              <button type="button" class="primary-btn" data-complex-op="mul">Z₁ × Z₂</button>
+              <button type="button" class="primary-btn" data-complex-op="div">Z₁ ÷ Z₂</button>
+              <button type="button" class="primary-btn" data-complex-op="conj">Z₁* (Conj)</button>
+              <button type="button" class="primary-btn" data-complex-op="magphase">|Z₁| &amp; ∠Z₁</button>
+              <button type="button" class="accent-btn" data-complex-op="parallel">Z₁ || Z₂ (Parallel)</button>
+            </div>
+          </div>
+
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h3 class="panel-title">Phasor Result &amp; Argand Diagram</h3>
+              <span id="complex-op-badge" class="badge badge-accent">Z₁ || Z₂</span>
+            </div>
+            <div id="complex-result-readout" class="complex-result-cards"></div>
+            <div class="phasor-canvas-wrap">
+              <canvas id="phasor-canvas" aria-label="Complex plane phasor diagram"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: EQUATION SOLVER, CALCULUS & ENGINEERING UNIT CONVERTER       -->
+      <!-- =================================================================== -->
+      <section class="tab-panel" id="panel-solver" role="tabpanel" aria-labelledby="tab-btn-solver" hidden>
+        <div class="triple-grid">
+          <!-- Card 1: Polynomial Solver -->
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h2 class="module-title">Equation Solver</h2>
+              <div class="segmented small">
+                <button type="button" class="seg-btn active" data-poly-deg="2">Quadratic</button>
+                <button type="button" class="seg-btn" data-poly-deg="3">Cubic</button>
+              </div>
+            </div>
+            <p class="module-subtitle" id="poly-formula-text">Solve <code>ax² + bx + c = 0</code> (real &amp; complex roots)</p>
+
+            <div class="poly-inputs">
+              <label><span>a</span><input type="number" step="any" id="poly-a" value="1"></label>
+              <label><span>b</span><input type="number" step="any" id="poly-b" value="-3"></label>
+              <label><span>c</span><input type="number" step="any" id="poly-c" value="2"></label>
+              <label id="poly-d-wrap" hidden><span>d</span><input type="number" step="any" id="poly-d" value="-6"></label>
+            </div>
+
+            <div class="op-button-row">
+              <button type="button" id="btn-solve-poly" class="accent-btn">Solve Roots</button>
+              <button type="button" id="btn-plot-poly" class="primary-btn">Plot on Graph →</button>
+            </div>
+
+            <div id="poly-result" class="result-stage compact"></div>
+          </div>
+
+          <!-- Card 2: Numerical Calculus & Root Finder -->
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h2 class="module-title">Calculus &amp; Roots</h2>
+              <span class="badge">Numeric Engine</span>
+            </div>
+            <p class="module-subtitle">4th-order derivative <code>d/dx</code>, Simpson's integral <code>∫[a,b]</code>, and bisection root finder.</p>
+
+            <div class="stack-fields">
+              <label class="field-block">
+                <span>Expression f(x)</span>
+                <input type="text" id="calc-fn-expr" value="x^3 - 3*x" spellcheck="false">
+              </label>
+
+              <div class="calc-action-row">
+                <label class="inline-num"><span>At x₀ =</span><input type="text" id="calc-deriv-x" value="2"></label>
+                <button type="button" id="btn-calc-deriv" class="primary-btn">d/dx</button>
+              </div>
+
+              <div class="calc-action-row">
+                <label class="inline-num"><span>a =</span><input type="text" id="calc-int-a" value="0"></label>
+                <label class="inline-num"><span>b =</span><input type="text" id="calc-int-b" value="2"></label>
+                <button type="button" id="btn-calc-int" class="primary-btn">∫[a,b]</button>
+              </div>
+
+              <div class="calc-action-row">
+                <label class="inline-num"><span>min =</span><input type="text" id="calc-root-min" value="-5"></label>
+                <label class="inline-num"><span>max =</span><input type="text" id="calc-root-max" value="5"></label>
+                <button type="button" id="btn-calc-roots" class="primary-btn">Roots</button>
+              </div>
+
+              <button type="button" id="btn-calc-visualize" class="accent-btn full-width">Visualize f(x) &amp; Integral on Graph →</button>
+            </div>
+
+            <div id="calc-result" class="result-stage compact"></div>
+          </div>
+
+          <!-- Card 3: Engineering Unit Converter -->
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h2 class="module-title">Engineering Units</h2>
+              <span class="badge">10 Categories</span>
+            </div>
+            <p class="module-subtitle">Instant bidirectional conversion across mechanical, thermal, RF, and data units.</p>
+
+            <div class="stack-fields">
+              <label class="field-block">
+                <span>Category</span>
+                <select id="unit-category"></select>
+              </label>
+
+              <label class="field-block">
+                <span>Input Value</span>
+                <input type="number" step="any" id="unit-input" value="100">
+              </label>
+
+              <div class="unit-select-row">
+                <label class="field-block grow">
+                  <span>From</span>
+                  <select id="unit-from"></select>
+                </label>
+                <button type="button" id="btn-unit-swap" class="swap-btn" title="Swap units" aria-label="Swap from and to units">⇄</button>
+                <label class="field-block grow">
+                  <span>To</span>
+                  <select id="unit-to"></select>
+                </label>
+              </div>
+
+              <div class="unit-output-box">
+                <div class="unit-output-label">Converted Result</div>
+                <div id="unit-output-value" class="unit-output-value">—</div>
+                <div id="unit-output-eng" class="unit-output-sub"></div>
+              </div>
+
+              <button type="button" id="btn-unit-to-calc" class="primary-btn full-width">Send Result to Calculator</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 5: PROGRAMMER (BASE-N & 32-BIT BITWISE ALU)                     -->
+      <!-- =================================================================== -->
+      <section class="tab-panel" id="panel-programmer" role="tabpanel" aria-labelledby="tab-btn-programmer" hidden>
+        <div class="module-grid prog-layout">
+          <div class="glass-card module-card">
+            <div class="panel-header-row wrap">
+              <div>
+                <h2 class="module-title">Base-N Converter &amp; 32-Bit Register</h2>
+                <p class="module-subtitle">Edit any radix or click individual bits below to toggle in real time.</p>
+              </div>
+              <div class="preset-strip compact">
+                <button type="button" class="preset-chip" data-prog-val="0">0</button>
+                <button type="button" class="preset-chip" data-prog-val="255">0xFF</button>
+                <button type="button" class="preset-chip" data-prog-val="4096">4096</button>
+                <button type="button" class="preset-chip" data-prog-val="3735928559">0xDEADBEEF</button>
+              </div>
+            </div>
+
+            <div class="radix-fields">
+              <label class="radix-row">
+                <span class="radix-tag">HEX</span>
+                <input type="text" id="prog-hex" value="2A" spellcheck="false" aria-label="Hexadecimal value">
+              </label>
+              <label class="radix-row">
+                <span class="radix-tag">DEC</span>
+                <input type="text" id="prog-dec" value="42" spellcheck="false" aria-label="Decimal signed value">
+                <span id="prog-uint-badge" class="uint-badge" title="Unsigned 32-bit value">u32: 42</span>
+              </label>
+              <label class="radix-row">
+                <span class="radix-tag">OCT</span>
+                <input type="text" id="prog-oct" value="52" spellcheck="false" aria-label="Octal value">
+              </label>
+              <label class="radix-row">
+                <span class="radix-tag">BIN</span>
+                <input type="text" id="prog-bin" value="101010" spellcheck="false" aria-label="Binary value">
+              </label>
+            </div>
+            <div id="prog-error" class="inline-error" hidden></div>
+
+            <div class="bit-toolbar">
+              <span class="bar-label">Interactive 32-Bit Toggle Grid (MSB 31 → LSB 0)</span>
+              <div class="bit-quick-actions">
+                <button type="button" class="tool-chip-btn" data-bit-action="not">~NOT</button>
+                <button type="button" class="tool-chip-btn" data-bit-action="shl">&lt;&lt; 1</button>
+                <button type="button" class="tool-chip-btn" data-bit-action="shr">&gt;&gt; 1</button>
+                <button type="button" class="tool-chip-btn" data-bit-action="clear">Clear</button>
+              </div>
+            </div>
+            <div id="bit-grid" class="bit-grid" role="group" aria-label="32-bit binary register"></div>
+          </div>
+
+          <!-- 32-bit Bitwise ALU -->
+          <div class="glass-card module-card">
+            <div class="panel-header-row">
+              <h2 class="module-title">32-Bit Bitwise ALU</h2>
+              <div class="segmented small" role="group" aria-label="ALU input base">
+                <button type="button" class="seg-btn active" data-alu-base="10">DEC</button>
+                <button type="button" class="seg-btn" data-alu-base="16">HEX</button>
+                <button type="button" class="seg-btn" data-alu-base="2">BIN</button>
+              </div>
+            </div>
+            <p class="module-subtitle">Compute 32-bit bitwise logic &amp; shifts with aligned binary visualization.</p>
+
+            <div class="alu-inputs">
+              <label class="field-block">
+                <span>Operand A</span>
+                <input type="text" id="alu-a" value="240" spellcheck="false">
+              </label>
+              <label class="field-block">
+                <span>Operation</span>
+                <select id="alu-op">
+                  <option value="AND">AND (&amp;)</option>
+                  <option value="OR">OR (|)</option>
+                  <option value="XOR">XOR (^)</option>
+                  <option value="NOT">NOT (~A)</option>
+                  <option value="NAND">NAND</option>
+                  <option value="NOR">NOR</option>
+                  <option value="SHL">Left Shift (&lt;&lt;)</option>
+                  <option value="SHR">Arith Right (&gt;&gt;)</option>
+                  <option value="USHR">Logic Right (&gt;&gt;&gt;)</option>
+                </select>
+              </label>
+              <label class="field-block" id="alu-b-wrap">
+                <span>Operand B</span>
+                <input type="text" id="alu-b" value="170" spellcheck="false">
+              </label>
+            </div>
+
+            <div class="op-button-row">
+              <button type="button" id="btn-alu-eval" class="accent-btn">Compute Bitwise Op</button>
+              <button type="button" id="btn-alu-load-reg" class="primary-btn">Load Result into 32-Bit Register</button>
+            </div>
+
+            <div id="alu-result" class="result-stage"></div>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer class="app-footer">
+      <span>Zero-dependency recursive-descent engine · No <code>eval()</code> · HiDPI Canvas Grapher</span>
+      <span class="footer-sep">·</span>
+      <a href="https://github.com/aBITnav/scientificCalculator" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+    </footer>
   </div>
 
   <script src="evaluator.js"></script>
+  <script src="engineering.js"></script>
+  <script src="grapher.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
