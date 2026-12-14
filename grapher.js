@@ -182,6 +182,7 @@ const Grapher2D = (() => {
 
       // Viewport in world units
       this.viewport = { xMin: -10, xMax: 10, yMin: -6.5, yMax: 6.5 };
+      this.preserveAspect = true;
 
       // Cartesian functions (up to 4)
       this.functions = [
@@ -359,6 +360,7 @@ const Grapher2D = (() => {
     resetViewport(xRange = 10) {
       const aspect = this.cssHeight > 0 ? this.cssWidth / this.cssHeight : 1.5;
       const yRange = xRange / Math.max(0.4, aspect);
+      this.preserveAspect = true;
       this.viewport = {
         xMin: -xRange,
         xMax: xRange,
@@ -367,6 +369,163 @@ const Grapher2D = (() => {
       };
       this.onViewportChange(this.viewport);
       this.render();
+    }
+
+    setViewport(vp, options = {}) {
+      if (!vp || !Number.isFinite(vp.xMin) || !Number.isFinite(vp.xMax) || !Number.isFinite(vp.yMin) || !Number.isFinite(vp.yMax)) {
+        return;
+      }
+      const preserveAspect = options.preserveAspect !== undefined ? Boolean(options.preserveAspect) : this.mode !== 'cartesian';
+      this.preserveAspect = preserveAspect;
+
+      let { xMin, xMax, yMin, yMax } = vp;
+      if (preserveAspect && this.cssWidth > 10 && this.cssHeight > 10) {
+        const aspect = this.cssWidth / this.cssHeight;
+        const xSpan = Math.max(1e-6, xMax - xMin);
+        const ySpan = Math.max(1e-6, yMax - yMin);
+        const currentRatio = xSpan / ySpan;
+        const xMid = 0.5 * (xMin + xMax);
+        const yMid = 0.5 * (yMin + yMax);
+        if (currentRatio < aspect) {
+          const targetXSpan = ySpan * aspect;
+          xMin = xMid - targetXSpan * 0.5;
+          xMax = xMid + targetXSpan * 0.5;
+        } else if (currentRatio > aspect) {
+          const targetYSpan = xSpan / aspect;
+          yMin = yMid - targetYSpan * 0.5;
+          yMax = yMid + targetYSpan * 0.5;
+        }
+      }
+
+      this.viewport = { xMin, xMax, yMin, yMax };
+      this.onViewportChange(this.viewport);
+      if (options.render !== false) {
+        this.render();
+      }
+    }
+
+    /**
+     * Load a Famous Graph / preset specification cleanly into the grapher:
+     * switches mode, sets angleMode (default RAD), loads 1-4 curves or polar/parametric
+     * expressions with custom parameter ranges, frames ideal viewport, and optionally
+     * shades a key definite integral or highlights roots.
+     */
+    loadPresetGraph(preset, options = {}) {
+      if (!preset || typeof preset !== 'object') {
+        throw new Error('Preset graph specification is required');
+      }
+
+      const mode = preset.mode || 'cartesian';
+      const angleMode = options.angleMode || 'RAD';
+      const shadeIntegral = options.shadeIntegral !== undefined ? Boolean(options.shadeIntegral) : Boolean(preset.integralRange);
+      const showRoots = Boolean(options.showRoots);
+
+      this.mode = mode;
+      this.angleMode = angleMode;
+      this.hoverInfo = null;
+      this.onHoverChange(null);
+      this.clearOverlays(false);
+
+      const exprs = Array.isArray(preset.expressions) ? preset.expressions : [];
+
+      if (mode === 'cartesian') {
+        this.functions.forEach((fn, idx) => {
+          const expr = exprs[idx] || '';
+          fn.expr = expr;
+          fn.visible = Boolean(expr.trim());
+          this.compileFunction(fn);
+        });
+        this.activeFunctionIndex = 0;
+      } else if (mode === 'polar') {
+        const range = preset.paramRange || { min: 0, max: 2 * Math.PI };
+        this.polar.expr = exprs[0] || '';
+        this.polar.thetaMin = Number.isFinite(range.min) ? range.min : 0;
+        this.polar.thetaMax = Number.isFinite(range.max) ? range.max : 2 * Math.PI;
+        this.polar.color = (options.colors && options.colors[0]) || DEFAULT_COLORS[0];
+        this.polar.error = null;
+        if (this.polar.expr.trim()) {
+          try {
+            getEvaluator().compile(this.polar.expr, {
+              angleMode: this.angleMode,
+              variables: this.variables,
+            });
+          } catch (err) {
+            this.polar.error = err.message;
+          }
+        }
+      } else if (mode === 'parametric') {
+        const range = preset.paramRange || { min: 0, max: 2 * Math.PI };
+        this.parametric.exprX = exprs[0] || '';
+        this.parametric.exprY = exprs[1] || '';
+        this.parametric.tMin = Number.isFinite(range.min) ? range.min : 0;
+        this.parametric.tMax = Number.isFinite(range.max) ? range.max : 2 * Math.PI;
+        this.parametric.color = (options.colors && options.colors[0]) || DEFAULT_COLORS[1];
+        this.parametric.error = null;
+        if (this.parametric.exprX.trim() && this.parametric.exprY.trim()) {
+          try {
+            const ev = getEvaluator();
+            ev.compile(this.parametric.exprX, { angleMode: this.angleMode, variables: this.variables });
+            ev.compile(this.parametric.exprY, { angleMode: this.angleMode, variables: this.variables });
+          } catch (err) {
+            this.parametric.error = err.message;
+          }
+        }
+      }
+
+      if (preset.viewport) {
+        const preserveAspect =
+          options.preserveAspect !== undefined ? Boolean(options.preserveAspect) : mode !== 'cartesian';
+        this.setViewport(preset.viewport, { preserveAspect, render: false });
+      } else {
+        this.resetViewport(8);
+      }
+
+      let integralValue = null;
+      let roots = [];
+
+      if (mode === 'cartesian' && shadeIntegral && preset.integralRange) {
+        try {
+          const { a, b } = preset.integralRange;
+          if (Number.isFinite(a) && Number.isFinite(b) && this.functions[0].compiled) {
+            const eng = getEngineering();
+            integralValue = eng.definiteIntegral(this.functions[0].compiled, a, b, {
+              angleMode: this.angleMode,
+              subintervals: 1000,
+            });
+            this.integral = {
+              fnIndex: 0,
+              a,
+              b,
+              value: integralValue,
+              color: this.functions[0].color,
+            };
+          }
+        } catch {
+          this.integral = null;
+        }
+      }
+
+      if (mode === 'cartesian' && showRoots && this.functions[0].compiled) {
+        try {
+          const eng = getEngineering();
+          roots = eng.findRoots(this.functions[0].compiled, this.viewport.xMin, this.viewport.xMax, {
+            angleMode: this.angleMode,
+            samples: 1000,
+          });
+          this.roots = roots.map((x) => ({ x, y: 0, fnIndex: 0, color: this.functions[0].color }));
+        } catch {
+          this.roots = [];
+        }
+      }
+
+      this.render();
+      return {
+        mode: this.mode,
+        angleMode: this.angleMode,
+        viewport: { ...this.viewport },
+        integralValue,
+        roots,
+      };
     }
 
     zoomBy(factor, centerWorldX = null, centerWorldY = null) {
@@ -454,9 +613,9 @@ const Grapher2D = (() => {
       this.canvas.width = Math.round(this.cssWidth * this.dpr);
       this.canvas.height = Math.round(this.cssHeight * this.dpr);
 
-      // Keep aspect ratio proportional when resized so circles stay circular
+      // Keep aspect ratio proportional when resized if equal-aspect mode is active
       const newAspect = this.cssWidth / this.cssHeight;
-      if (Math.abs(newAspect - prevAspect) > 0.01) {
+      if (this.preserveAspect && Math.abs(newAspect - prevAspect) > 0.01) {
         const yMid = 0.5 * (this.viewport.yMin + this.viewport.yMax);
         const xSpan = this.viewport.xMax - this.viewport.xMin;
         const halfY = xSpan / (2 * newAspect);
@@ -842,7 +1001,8 @@ const Grapher2D = (() => {
     drawCartesianFunctions(ctx) {
       const { xMin, xMax, yMin, yMax } = this.viewport;
       const ySpan = yMax - yMin;
-      const samples = Math.max(700, Math.round(this.cssWidth * 2));
+      const rawSamples = Math.max(700, Math.round(this.cssWidth * 2));
+      const samples = rawSamples % 2 === 0 ? rawSamples + 1 : rawSamples;
       const dx = (xMax - xMin) / samples;
 
       this.functions.forEach((fn, idx) => {
@@ -919,7 +1079,9 @@ const Grapher2D = (() => {
 
     drawPolarCurve(ctx) {
       if (!this.polar.expr.trim() || this.polar.error) return;
-      const pts = samplePolarCurve(this.polar.expr, this.polar.thetaMin, this.polar.thetaMax, 1500, {
+      const span = Math.abs(this.polar.thetaMax - this.polar.thetaMin);
+      const steps = Math.min(4800, Math.max(1500, Math.round(span * 120)));
+      const pts = samplePolarCurve(this.polar.expr, this.polar.thetaMin, this.polar.thetaMax, steps, {
         angleMode: this.angleMode,
         variables: this.variables,
       });
@@ -956,12 +1118,14 @@ const Grapher2D = (() => {
 
     drawParametricCurve(ctx) {
       if (!this.parametric.exprX.trim() || !this.parametric.exprY.trim() || this.parametric.error) return;
+      const span = Math.abs(this.parametric.tMax - this.parametric.tMin);
+      const steps = Math.min(4800, Math.max(1500, Math.round(span * 160)));
       const pts = sampleParametricCurve(
         this.parametric.exprX,
         this.parametric.exprY,
         this.parametric.tMin,
         this.parametric.tMax,
-        1500,
+        steps,
         { angleMode: this.angleMode, variables: this.variables }
       );
 
@@ -1292,10 +1456,164 @@ const Grapher2D = (() => {
     ctx.restore();
   }
 
+  /**
+   * Pure SVG sparkline path generator for Famous Graphs thumbnail cards.
+   * Works identically in Browser, Node.js, and JavaScriptCore (zero DOM required).
+   */
+  function buildCurveSvgData(preset, options = {}) {
+    const width = options.width || 240;
+    const height = options.height || 126;
+    const pad = options.padding || 10;
+    const mode = preset.mode || 'cartesian';
+    const evaluator = getEvaluator();
+
+    let { xMin, xMax, yMin, yMax } = preset.viewport || { xMin: -5, xMax: 5, yMin: -3, yMax: 3 };
+    const innerW = width - pad * 2;
+    const innerH = height - pad * 2;
+
+    if (mode !== 'cartesian') {
+      const aspect = innerW / innerH;
+      const xSpan = Math.max(1e-6, xMax - xMin);
+      const ySpan = Math.max(1e-6, yMax - yMin);
+      const xMid = 0.5 * (xMin + xMax);
+      const yMid = 0.5 * (yMin + yMax);
+      if (xSpan / ySpan < aspect) {
+        const targetX = ySpan * aspect;
+        xMin = xMid - targetX * 0.5;
+        xMax = xMid + targetX * 0.5;
+      } else {
+        const targetY = xSpan / aspect;
+        yMin = yMid - targetY * 0.5;
+        yMax = yMid + targetY * 0.5;
+      }
+    }
+
+    const toPx = (wx, wy) => ({
+      sx: pad + ((wx - xMin) / (xMax - xMin)) * innerW,
+      sy: pad + ((yMax - wy) / (yMax - yMin)) * innerH,
+    });
+
+    const round2 = (n) => Math.round(n * 100) / 100;
+    const paths = [];
+    let validPointCount = 0;
+
+    if (mode === 'cartesian') {
+      const exprs = Array.isArray(preset.expressions) ? preset.expressions : [];
+      const steps = options.steps || 181;
+      const dx = (xMax - xMin) / steps;
+      const ySpan = yMax - yMin;
+
+      exprs.forEach((expr, idx) => {
+        if (!expr || !expr.trim()) return;
+        const compiled = evaluator.compile(expr, { angleMode: 'RAD' });
+        const segs = [];
+        let penDown = false;
+        let prevY = null;
+        let prevSy = null;
+
+        for (let i = 0; i <= steps; i += 1) {
+          const x = xMin + i * dx;
+          let y;
+          try {
+            y = compiled.evaluate({ x });
+          } catch {
+            penDown = false;
+            prevY = null;
+            prevSy = null;
+            continue;
+          }
+          if (!Number.isFinite(y) || Math.abs(y) > ySpan * 60) {
+            penDown = false;
+            prevY = null;
+            prevSy = null;
+            continue;
+          }
+          const { sx, sy } = toPx(x, y);
+          const clampedSy = Math.max(-height * 0.5, Math.min(height * 1.5, sy));
+          if (penDown && prevY !== null && Math.abs(clampedSy - prevSy) > height * 0.85) {
+            penDown = false;
+          }
+          segs.push(`${penDown ? 'L' : 'M'}${round2(sx)} ${round2(clampedSy)}`);
+          penDown = true;
+          prevY = y;
+          prevSy = clampedSy;
+          validPointCount += 1;
+        }
+        paths.push({ d: segs.join(' '), colorIndex: idx, dashed: idx > 0 });
+      });
+    } else if (mode === 'polar') {
+      const expr = (preset.expressions && preset.expressions[0]) || '';
+      const range = preset.paramRange || { min: 0, max: 2 * Math.PI };
+      const span = Math.abs(range.max - range.min);
+      const steps = options.steps || Math.min(900, Math.max(260, Math.round(span * 36)));
+      const pts = samplePolarCurve(expr, range.min, range.max, steps, { angleMode: 'RAD' });
+      const segs = [];
+      let penDown = false;
+      let prev = null;
+      for (const p of pts) {
+        if (!p) {
+          penDown = false;
+          prev = null;
+          continue;
+        }
+        const { sx, sy } = toPx(p.x, p.y);
+        if (penDown && prev && Math.hypot(sx - prev.sx, sy - prev.sy) > height * 0.85) {
+          penDown = false;
+        }
+        segs.push(`${penDown ? 'L' : 'M'}${round2(sx)} ${round2(sy)}`);
+        penDown = true;
+        prev = { sx, sy };
+        validPointCount += 1;
+      }
+      paths.push({ d: segs.join(' '), colorIndex: 0, dashed: false });
+    } else if (mode === 'parametric') {
+      const exprX = (preset.expressions && preset.expressions[0]) || '';
+      const exprY = (preset.expressions && preset.expressions[1]) || '';
+      const range = preset.paramRange || { min: 0, max: 2 * Math.PI };
+      const span = Math.abs(range.max - range.min);
+      const steps = options.steps || Math.min(900, Math.max(260, Math.round(span * 45)));
+      const pts = sampleParametricCurve(exprX, exprY, range.min, range.max, steps, { angleMode: 'RAD' });
+      const segs = [];
+      let penDown = false;
+      let prev = null;
+      for (const p of pts) {
+        if (!p) {
+          penDown = false;
+          prev = null;
+          continue;
+        }
+        const { sx, sy } = toPx(p.x, p.y);
+        if (penDown && prev && Math.hypot(sx - prev.sx, sy - prev.sy) > height * 0.85) {
+          penDown = false;
+        }
+        segs.push(`${penDown ? 'L' : 'M'}${round2(sx)} ${round2(sy)}`);
+        penDown = true;
+        prev = { sx, sy };
+        validPointCount += 1;
+      }
+      paths.push({ d: segs.join(' '), colorIndex: 1, dashed: false });
+    }
+
+    const origin = toPx(0, 0);
+    const axisX = origin.sy >= pad && origin.sy <= height - pad ? round2(origin.sy) : null;
+    const axisY = origin.sx >= pad && origin.sx <= width - pad ? round2(origin.sx) : null;
+
+    return {
+      width,
+      height,
+      viewBox: `0 0 ${width} ${height}`,
+      axisX,
+      axisY,
+      paths,
+      validPointCount,
+    };
+  }
+
   return {
     InteractiveGrapher,
     samplePolarCurve,
     sampleParametricCurve,
+    buildCurveSvgData,
     renderPhasorDiagram,
     DEFAULT_COLORS,
   };

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Engineering Scientific Calculator & Interactive 2D Graph Plotter — multi-function Cartesian/Polar/Parametric graphing, calculus (derivative/integral/roots), complex numbers, matrix/linear solver, base-N programmer mode, and engineering units.">
-  <title>SciCalc Studio — Engineering Scientific Calculator & 2D Graph Plotter</title>
+  <meta name="description" content="SciCalc Studio — Engineering Scientific Calculator, Interactive 2D Graph Plotter & Famous Graphs Library (27 iconic Physics, AI, Signal, Polar & Parametric curves with mathematical insights).">
+  <title>SciCalc Studio — Engineering Scientific Calculator, 2D Grapher &amp; Famous Graphs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -62,6 +62,11 @@
       <button type="button" class="tab-btn active" role="tab" id="tab-btn-scientific" data-tab="scientific" aria-selected="true" aria-controls="panel-scientific">
         <span class="tab-icon" aria-hidden="true">∑</span>
         <span>Scientific &amp; Graph</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-btn-famous" data-tab="famous" aria-selected="false" aria-controls="panel-famous">
+        <span class="tab-icon" aria-hidden="true">✦</span>
+        <span>Famous Graphs</span>
+        <span class="tab-count-badge" id="famous-tab-badge">27</span>
       </button>
       <button type="button" class="tab-btn" role="tab" id="tab-btn-matrix" data-tab="matrix" aria-selected="false" aria-controls="panel-matrix">
         <span class="tab-icon" aria-hidden="true">⊞</span>
@@ -349,7 +354,104 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 2: MATRIX & LINEAR SYSTEMS (Ax = b)                             -->
+      <!-- TAB 2: FAMOUS GRAPHS & MATHEMATICAL INSIGHTS LIBRARY (27 CURVES)    -->
+      <!-- =================================================================== -->
+      <section class="tab-panel" id="panel-famous" role="tabpanel" aria-labelledby="tab-btn-famous" hidden>
+        <div class="famous-shell">
+          <!-- Header, Search & Category Filter Bar -->
+          <div class="glass-card famous-toolbar">
+            <div class="famous-toolbar-top">
+              <div>
+                <div class="famous-heading-row">
+                  <h2 class="module-title">Famous Graphs &amp; Mathematical Insights</h2>
+                  <span id="famous-count" class="badge badge-accent">Showing 27 of 27 curves</span>
+                </div>
+                <p class="module-subtitle">Explore 27 iconic curves from AI, probability, signal processing, physics, calculus, polar &amp; parametric geometry — click any card to inspect live and open directly in the Interactive Grapher.</p>
+              </div>
+              <div class="famous-search-wrap">
+                <span class="famous-search-icon" aria-hidden="true">⌕</span>
+                <input
+                  type="search"
+                  id="famous-search"
+                  class="famous-search-input"
+                  placeholder="Search curves, equations, applications (e.g. Gibbs, Butterfly, SiLU)..."
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Search famous graphs"
+                >
+                <button type="button" id="famous-search-clear" class="famous-search-clear" hidden aria-label="Clear search">×</button>
+              </div>
+            </div>
+
+            <div id="famous-category-pills" class="famous-category-pills" role="group" aria-label="Filter famous graphs by category"></div>
+          </div>
+
+          <!-- Split Gallery + Sticky Insight Inspector -->
+          <div class="famous-workbench">
+            <div class="famous-gallery-col">
+              <div id="famous-grid" class="famous-grid" role="listbox" aria-label="Famous mathematical graphs"></div>
+              <div id="famous-empty" class="glass-card famous-empty" hidden>
+                <p class="empty-note">No curves matched your filter. Try clearing your search or switching category.</p>
+                <button type="button" id="btn-famous-reset-filter" class="primary-btn">Reset Filters</button>
+              </div>
+            </div>
+
+            <aside id="famous-inspector" class="glass-card famous-inspector" aria-label="Famous graph mathematical inspector">
+              <div class="famous-insp-header">
+                <div class="famous-insp-badges">
+                  <span id="famous-insp-category" class="badge badge-accent">AI &amp; Probability</span>
+                  <span id="famous-insp-mode" class="badge">Cartesian</span>
+                  <span id="famous-insp-domain" class="badge">x ∈ ℝ</span>
+                </div>
+                <h3 id="famous-insp-title" class="famous-insp-title">Gaussian Bell Curve (Normal PDF)</h3>
+                <div id="famous-insp-equation" class="famous-insp-equation">φ(x) = (1 / √(2π)) · e^(−x²/2)</div>
+                <p id="famous-insp-summary" class="famous-insp-summary"></p>
+              </div>
+
+              <!-- Interactive Live Preview Canvas -->
+              <div class="famous-preview-stage">
+                <canvas id="famous-preview-canvas" aria-label="Interactive live preview of selected famous graph"></canvas>
+                <div class="famous-preview-controls">
+                  <button type="button" id="btn-famous-preview-integral" class="tool-chip-btn active" hidden title="Toggle shaded definite integral">∫ Shade Area</button>
+                  <button type="button" id="btn-famous-preview-reset" class="tool-chip-btn" title="Reset preview framing">Reset View</button>
+                </div>
+                <div id="famous-preview-readout" class="hover-pill">Scroll to zoom · Drag to pan · Hover to trace</div>
+              </div>
+
+              <div id="famous-insp-integral-bar" class="famous-integral-callout" hidden></div>
+
+              <!-- Primary Workbench Actions -->
+              <div class="famous-action-row">
+                <button type="button" id="btn-famous-open-grapher" class="accent-btn">Open in Interactive Grapher →</button>
+                <button type="button" id="btn-famous-overlay" class="primary-btn" title="Add this curve to the next slot on the main Grapher">Overlay on Current Graph</button>
+                <button type="button" id="btn-famous-copy-eq" class="tool-chip-btn" title="Copy evaluator expression">Copy Eq</button>
+              </div>
+              <div id="famous-action-feedback" class="famous-action-feedback" aria-live="polite"></div>
+
+              <!-- Deep Mathematical Insights -->
+              <div class="famous-section">
+                <h4 class="famous-section-title">Mathematical Insights</h4>
+                <ul id="famous-insp-insights" class="famous-insight-list"></ul>
+              </div>
+
+              <!-- Real-World Applications -->
+              <div class="famous-section">
+                <h4 class="famous-section-title">Real-World Engineering, Physics &amp; AI Applications</h4>
+                <ul id="famous-insp-apps" class="famous-app-list"></ul>
+              </div>
+
+              <!-- Did You Know Callout -->
+              <div class="famous-dyk-box">
+                <div class="famous-dyk-label">Did You Know?</div>
+                <p id="famous-insp-dyk" class="famous-dyk-text"></p>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 3: MATRIX & LINEAR SYSTEMS (Ax = b)                             -->
       <!-- =================================================================== -->
       <section class="tab-panel" id="panel-matrix" role="tabpanel" aria-labelledby="tab-btn-matrix" hidden>
         <div class="module-grid matrix-layout">
@@ -701,7 +803,11 @@
     </main>
 
     <footer class="app-footer">
-      <span>Zero-dependency recursive-descent engine · No <code>eval()</code> · HiDPI Canvas Grapher</span>
+      <span>Zero-dependency recursive-descent engine · No <code>eval()</code> · HiDPI Canvas Grapher · 27 Famous Curves</span>
+      <span class="footer-sep">·</span>
+      <a href="catalog.json" target="_blank" rel="noopener noreferrer">catalog.json</a>
+      <span class="footer-sep">·</span>
+      <a href="llms.txt" target="_blank" rel="noopener noreferrer">llms.txt</a>
       <span class="footer-sep">·</span>
       <a href="https://github.com/aBITnav/scientificCalculator" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
     </footer>
@@ -710,6 +816,7 @@
   <script src="evaluator.js"></script>
   <script src="engineering.js"></script>
   <script src="grapher.js"></script>
+  <script src="famous-graphs.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

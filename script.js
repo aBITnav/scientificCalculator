@@ -11,7 +11,8 @@
   } = window.ScientificEvaluator;
 
   const Eng = window.EngineeringEngine;
-  const { InteractiveGrapher, renderPhasorDiagram } = window.Grapher2D;
+  const { InteractiveGrapher, renderPhasorDiagram, buildCurveSvgData } = window.Grapher2D;
+  const FamousLib = window.FamousGraphs || { CATEGORIES: [], FAMOUS_GRAPHS: [], getById: () => null, searchGraphs: () => [] };
 
   const STORAGE_KEYS = {
     theme: 'scicalc.v2.theme',
@@ -64,9 +65,17 @@
     progValue: 42,
     aluBase: 10,
     lastAluValue: 160,
+
+    // Famous Graphs state
+    famousCategory: 'All',
+    famousQuery: '',
+    selectedFamousId: FamousLib.FAMOUS_GRAPHS[0] ? FamousLib.FAMOUS_GRAPHS[0].id : null,
+    famousShadeIntegral: true,
   };
 
   let grapher = null;
+  let famousPreviewGrapher = null;
+  const famousSvgCache = new Map();
 
   /* =========================================================================
    * STORAGE HELPERS
@@ -210,6 +219,7 @@
     }
     safeSet(STORAGE_KEYS.theme, theme);
     if (grapher) grapher.setTheme(theme);
+    if (famousPreviewGrapher) famousPreviewGrapher.setTheme(theme);
     if (state.activeTab === 'complex') computeComplexOp(state.lastComplexOp);
   }
 
@@ -255,6 +265,12 @@
 
     if (tabId === 'scientific' && grapher) {
       window.requestAnimationFrame(() => grapher.resize());
+    } else if (tabId === 'famous' && famousPreviewGrapher) {
+      window.requestAnimationFrame(() => {
+        famousPreviewGrapher.resize();
+        const selected = FamousLib.getById(state.selectedFamousId) || FamousLib.FAMOUS_GRAPHS[0];
+        if (selected) renderFamousPreview(selected);
+      });
     } else if (tabId === 'complex') {
       window.requestAnimationFrame(() => computeComplexOp(state.lastComplexOp));
     }
@@ -942,7 +958,505 @@
   }
 
   /* =========================================================================
-   * TAB 2: MATRIX & LINEAR SYSTEMS (Ax = b)
+   * TAB 2: FAMOUS GRAPHS & MATHEMATICAL INSIGHTS LIBRARY
+   * ========================================================================= */
+
+  function createFamousThumbSvg(graph) {
+    if (famousSvgCache.has(graph.id)) {
+      return famousSvgCache.get(graph.id).cloneNode(true);
+    }
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const data = buildCurveSvgData(graph, { width: 240, height: 118, padding: 10 });
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', data.viewBox);
+    svg.setAttribute('class', 'famous-thumb-svg');
+    svg.setAttribute('aria-hidden', 'true');
+
+    if (data.axisX !== null) {
+      const lineX = document.createElementNS(ns, 'line');
+      lineX.setAttribute('x1', '8');
+      lineX.setAttribute('x2', String(data.width - 8));
+      lineX.setAttribute('y1', String(data.axisX));
+      lineX.setAttribute('y2', String(data.axisX));
+      lineX.setAttribute('class', 'famous-svg-axis');
+      svg.appendChild(lineX);
+    }
+
+    if (data.axisY !== null) {
+      const lineY = document.createElementNS(ns, 'line');
+      lineY.setAttribute('x1', String(data.axisY));
+      lineY.setAttribute('x2', String(data.axisY));
+      lineY.setAttribute('y1', '8');
+      lineY.setAttribute('y2', String(data.height - 8));
+      lineY.setAttribute('class', 'famous-svg-axis');
+      svg.appendChild(lineY);
+    }
+
+    data.paths.forEach((p, idx) => {
+      if (!p.d) return;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', p.d);
+      let variant = idx === 0 ? 'primary' : 'secondary';
+      if (graph.mode === 'polar') variant = 'polar';
+      else if (graph.mode === 'parametric') variant = 'parametric';
+      path.setAttribute('class', `famous-svg-path ${variant}`);
+      svg.appendChild(path);
+    });
+
+    famousSvgCache.set(graph.id, svg);
+    return svg.cloneNode(true);
+  }
+
+  function renderFamousCategoryPills() {
+    const container = document.getElementById('famous-category-pills');
+    if (!container) return;
+    container.textContent = '';
+
+    const allCount = FamousLib.FAMOUS_GRAPHS.length;
+    const pills = [
+      { label: 'All', count: allCount },
+      ...FamousLib.CATEGORIES.map((cat) => ({
+        label: cat,
+        count: FamousLib.getByCategory(cat).length,
+      })),
+    ];
+
+    pills.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `famous-cat-pill${state.famousCategory === p.label ? ' active' : ''}`;
+      btn.setAttribute('aria-pressed', String(state.famousCategory === p.label));
+
+      const lbl = document.createElement('span');
+      lbl.textContent = p.label;
+      const cnt = document.createElement('span');
+      cnt.className = 'famous-cat-count';
+      cnt.textContent = `(${p.count})`;
+
+      btn.append(lbl, cnt);
+      btn.addEventListener('click', () => {
+        state.famousCategory = p.label;
+        renderFamousCategoryPills();
+        const matches = renderFamousGrid();
+        if (matches.length > 0 && !matches.some((g) => g.id === state.selectedFamousId)) {
+          selectFamousGraph(matches[0].id);
+        }
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function renderFamousGrid() {
+    const grid = document.getElementById('famous-grid');
+    const emptyEl = document.getElementById('famous-empty');
+    const countEl = document.getElementById('famous-count');
+    if (!grid) return [];
+
+    const matches = FamousLib.searchGraphs(state.famousQuery, state.famousCategory);
+    const total = FamousLib.FAMOUS_GRAPHS.length;
+    if (countEl) {
+      countEl.textContent = `Showing ${matches.length} of ${total} curves`;
+    }
+
+    grid.textContent = '';
+    if (emptyEl) emptyEl.hidden = matches.length > 0;
+
+    matches.forEach((graph) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `famous-card${graph.id === state.selectedFamousId ? ' active' : ''}`;
+      card.dataset.famousId = graph.id;
+      card.setAttribute('role', 'option');
+      card.setAttribute('aria-selected', String(graph.id === state.selectedFamousId));
+
+      const thumbBox = document.createElement('div');
+      thumbBox.className = 'famous-thumb-box';
+      thumbBox.appendChild(createFamousThumbSvg(graph));
+
+      const modeTag = document.createElement('span');
+      modeTag.className = 'famous-thumb-mode';
+      modeTag.textContent = graph.mode;
+      thumbBox.appendChild(modeTag);
+
+      const meta = document.createElement('div');
+      meta.className = 'famous-card-meta';
+      const badge = document.createElement('span');
+      badge.className = 'famous-card-badge';
+      badge.textContent = graph.badge;
+      const domain = document.createElement('span');
+      domain.className = 'famous-card-domain';
+      domain.textContent = graph.domainHint || '';
+      meta.append(badge, domain);
+
+      const title = document.createElement('h3');
+      title.className = 'famous-card-title';
+      title.textContent = graph.name;
+
+      const eq = document.createElement('div');
+      eq.className = 'famous-card-eq';
+      eq.textContent = graph.equationDisplay;
+      eq.title = graph.equationDisplay;
+
+      const summary = document.createElement('p');
+      summary.className = 'famous-card-summary';
+      summary.textContent = graph.summary;
+
+      card.append(thumbBox, meta, title, eq, summary);
+      card.addEventListener('click', () => {
+        selectFamousGraph(graph.id);
+        if (window.innerWidth <= 1060) {
+          const insp = document.getElementById('famous-inspector');
+          if (insp) insp.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+
+      grid.appendChild(card);
+    });
+
+    return matches;
+  }
+
+  function renderFamousPreview(graph) {
+    if (!famousPreviewGrapher || !graph) return;
+    const integralBtn = document.getElementById('btn-famous-preview-integral');
+    const integralBar = document.getElementById('famous-insp-integral-bar');
+
+    const hasIntegral = graph.mode === 'cartesian' && Boolean(graph.integralRange);
+    if (integralBtn) {
+      integralBtn.hidden = !hasIntegral;
+      integralBtn.classList.toggle('active', state.famousShadeIntegral);
+      integralBtn.setAttribute('aria-pressed', String(state.famousShadeIntegral));
+    }
+
+    const res = famousPreviewGrapher.loadPresetGraph(graph, {
+      angleMode: 'RAD',
+      shadeIntegral: hasIntegral && state.famousShadeIntegral,
+    });
+
+    if (integralBar) {
+      if (hasIntegral && state.famousShadeIntegral && Number.isFinite(res.integralValue)) {
+        const ir = graph.integralRange;
+        const aLabel = ir.aExpr || Eng.roundDisplay(ir.a, 3);
+        const bLabel = ir.bExpr || Eng.roundDisplay(ir.b, 3);
+        const note = ir.label ? ` — ${ir.label}` : '';
+        integralBar.textContent = `∫[${aLabel}, ${bLabel}] f₁(x) dx = ${Eng.roundDisplay(res.integralValue, 6)}${note}`;
+        integralBar.hidden = false;
+      } else {
+        integralBar.hidden = true;
+      }
+    }
+  }
+
+  function setFamousFeedback(text) {
+    const el = document.getElementById('famous-action-feedback');
+    if (!el) return;
+    el.textContent = text;
+    if (text) {
+      window.clearTimeout(el._timer);
+      el._timer = window.setTimeout(() => {
+        el.textContent = '';
+      }, 3200);
+    }
+  }
+
+  function selectFamousGraph(graphId) {
+    const graph = FamousLib.getById(graphId) || FamousLib.FAMOUS_GRAPHS[0];
+    if (!graph) return;
+    state.selectedFamousId = graph.id;
+
+    // Highlight active card
+    document.querySelectorAll('.famous-card').forEach((card) => {
+      const active = card.dataset.famousId === graph.id;
+      card.classList.toggle('active', active);
+      card.setAttribute('aria-selected', String(active));
+    });
+
+    // Populate inspector header & copy
+    document.getElementById('famous-insp-category').textContent = graph.category;
+    document.getElementById('famous-insp-mode').textContent =
+      graph.mode.charAt(0).toUpperCase() + graph.mode.slice(1);
+    document.getElementById('famous-insp-domain').textContent = graph.domainHint || '';
+    document.getElementById('famous-insp-title').textContent = graph.name;
+    document.getElementById('famous-insp-equation').textContent = graph.equationDisplay;
+    document.getElementById('famous-insp-summary').textContent = graph.summary;
+
+    const insightsEl = document.getElementById('famous-insp-insights');
+    insightsEl.textContent = '';
+    (graph.mathInsights || []).forEach((item) => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      insightsEl.appendChild(li);
+    });
+
+    const appsEl = document.getElementById('famous-insp-apps');
+    appsEl.textContent = '';
+    (graph.realWorldApps || []).forEach((item) => {
+      const li = document.createElement('li');
+      li.textContent = item;
+      appsEl.appendChild(li);
+    });
+
+    document.getElementById('famous-insp-dyk').textContent = graph.didYouKnow || '';
+
+    // Overlay button is for Cartesian multi-curve comparison
+    const overlayBtn = document.getElementById('btn-famous-overlay');
+    if (overlayBtn) {
+      const isCart = graph.mode === 'cartesian';
+      overlayBtn.disabled = !isCart;
+      overlayBtn.textContent = isCart ? 'Overlay on Current Graph' : 'Overlay (Cartesian only)';
+      overlayBtn.title = isCart
+        ? 'Append this curve alongside your active Cartesian plot for side-by-side comparison'
+        : 'Multi-curve overlay is available for Cartesian curves — use "Open in Interactive Grapher" for Polar/Parametric curves';
+    }
+
+    setFamousFeedback('');
+    renderFamousPreview(graph);
+  }
+
+  function openFamousInMainGrapher(graph) {
+    if (!graph || !grapher) return;
+
+    // Ensure RAD angle mode so all trig, polar & parametric equations match canonical form
+    if (state.angleMode !== 'RAD') {
+      applyAngleMode('RAD');
+    }
+
+    // Switch to Scientific & Graph tab + Graph subview on mobile
+    switchTab('scientific');
+    setMobileSubView('graph');
+
+    // Update mode toggle UI & visible input panels
+    document.querySelectorAll('[data-graph-mode]').forEach((btn) => {
+      const active = btn.dataset.graphMode === graph.mode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    dom.graphInputsCartesian.hidden = graph.mode !== 'cartesian';
+    dom.graphInputsPolar.hidden = graph.mode !== 'polar';
+    dom.graphInputsParametric.hidden = graph.mode !== 'parametric';
+    dom.graphAnalysisBar.hidden = graph.mode !== 'cartesian';
+    renderGraphPresets(graph.mode);
+
+    // Populate input controls to mirror the preset
+    if (graph.mode === 'cartesian') {
+      const rows = dom.graphInputsCartesian.querySelectorAll('.fn-row');
+      rows.forEach((row, idx) => {
+        const expr = (graph.expressions && graph.expressions[idx]) || '';
+        const vis = Boolean(expr.trim());
+        row.querySelector('.fn-input').value = expr;
+        row.querySelector('.fn-toggle').checked = vis;
+        setFnRowError(row, null);
+      });
+      setActiveGraphFunction(0);
+      if (graph.integralRange) {
+        document.getElementById('graph-int-a').value = String(graph.integralRange.aExpr || graph.integralRange.a);
+        document.getElementById('graph-int-b').value = String(graph.integralRange.bExpr || graph.integralRange.b);
+      }
+    } else if (graph.mode === 'polar') {
+      const range = graph.paramRange || { minExpr: '0', maxExpr: '2*pi' };
+      document.getElementById('polar-expr').value = (graph.expressions && graph.expressions[0]) || '';
+      document.getElementById('polar-min').value = String(range.minExpr !== undefined ? range.minExpr : range.min);
+      document.getElementById('polar-max').value = String(range.maxExpr !== undefined ? range.maxExpr : range.max);
+      document.getElementById('polar-error').hidden = true;
+    } else if (graph.mode === 'parametric') {
+      const range = graph.paramRange || { minExpr: '0', maxExpr: '2*pi' };
+      document.getElementById('param-x').value = (graph.expressions && graph.expressions[0]) || '';
+      document.getElementById('param-y').value = (graph.expressions && graph.expressions[1]) || '';
+      document.getElementById('param-min').value = String(range.minExpr !== undefined ? range.minExpr : range.min);
+      document.getElementById('param-max').value = String(range.maxExpr !== undefined ? range.maxExpr : range.max);
+      document.getElementById('param-error').hidden = true;
+    }
+
+    // Resize canvas first (since panel just became visible) then load preset with exact viewport & integral
+    window.requestAnimationFrame(() => {
+      grapher.resize();
+      const res = grapher.loadPresetGraph(graph, {
+        angleMode: 'RAD',
+        shadeIntegral: graph.mode === 'cartesian' && Boolean(graph.integralRange),
+      });
+      dom.graphAnalysisOutput.textContent = '';
+      if (graph.mode === 'cartesian' && graph.integralRange && Number.isFinite(res.integralValue)) {
+        const pill = document.createElement('span');
+        pill.className = 'result-pill success';
+        const ir = graph.integralRange;
+        pill.textContent = `${graph.name} · ∫[${ir.aExpr || ir.a}, ${ir.bExpr || ir.b}] f₁(x) dx = ${Eng.roundDisplay(res.integralValue, 6)}`;
+        dom.graphAnalysisOutput.appendChild(pill);
+      }
+    });
+  }
+
+  function overlayFamousOnCurrentGraph(graph) {
+    if (!graph || graph.mode !== 'cartesian' || !grapher) return;
+    const expr = (graph.expressions && graph.expressions[0]) || '';
+    if (!expr) return;
+
+    if (state.angleMode !== 'RAD') {
+      applyAngleMode('RAD');
+    }
+
+    switchTab('scientific');
+    setMobileSubView('graph');
+
+    if (grapher.mode !== 'cartesian') {
+      switchGraphMode('cartesian');
+    }
+
+    const rows = Array.from(dom.graphInputsCartesian.querySelectorAll('.fn-row'));
+    // Pick an existing slot if already present, else first empty/hidden slot in f2..f4, else f4
+    let targetIdx = rows.findIndex((r) => r.querySelector('.fn-input').value.trim() === expr);
+    if (targetIdx === -1) {
+      targetIdx = rows.findIndex((r, i) => i > 0 && (!r.querySelector('.fn-input').value.trim() || !r.querySelector('.fn-toggle').checked));
+    }
+    if (targetIdx === -1) {
+      targetIdx = rows.length - 1;
+    }
+
+    const targetRow = rows[targetIdx];
+    targetRow.querySelector('.fn-input').value = expr;
+    targetRow.querySelector('.fn-toggle').checked = true;
+    const err = grapher.updateFunction(targetIdx, { expr, visible: true });
+    setFnRowError(targetRow, err);
+    setActiveGraphFunction(targetIdx);
+
+    dom.graphAnalysisOutput.textContent = '';
+    const pill = document.createElement('span');
+    pill.className = 'result-pill success';
+    pill.textContent = `Overlaid "${graph.name}" onto f${['₁', '₂', '₃', '₄'][targetIdx]}(x)`;
+    dom.graphAnalysisOutput.appendChild(pill);
+
+    window.requestAnimationFrame(() => grapher.resize());
+  }
+
+  function initFamousGraphsTab() {
+    const badge = document.getElementById('famous-tab-badge');
+    if (badge) badge.textContent = String(FamousLib.FAMOUS_GRAPHS.length);
+
+    const previewCanvas = document.getElementById('famous-preview-canvas');
+    const previewReadout = document.getElementById('famous-preview-readout');
+
+    if (previewCanvas) {
+      famousPreviewGrapher = new InteractiveGrapher(previewCanvas, {
+        theme: state.theme,
+        angleMode: 'RAD',
+        onHoverChange: (info) => {
+          if (!previewReadout) return;
+          if (!info) {
+            previewReadout.textContent = 'Scroll to zoom · Drag to pan · Hover to trace';
+            return;
+          }
+          const xStr = Eng.roundDisplay(info.x, 4);
+          const yStr = Eng.roundDisplay(info.y, 4);
+          if (info.mode === 'cartesian' && info.fnIndex !== null && Number.isFinite(info.slope)) {
+            previewReadout.textContent = `f${info.fnIndex + 1}(${xStr}) = ${yStr}  |  f′ = ${Eng.roundDisplay(info.slope, 4)}`;
+          } else {
+            previewReadout.textContent = `(${xStr}, ${yStr})`;
+          }
+        },
+      });
+    }
+
+    // Search & clear controls
+    const searchInput = document.getElementById('famous-search');
+    const clearBtn = document.getElementById('famous-search-clear');
+    const resetFilterBtn = document.getElementById('btn-famous-reset-filter');
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        state.famousQuery = searchInput.value;
+        if (clearBtn) clearBtn.hidden = !searchInput.value;
+        renderFamousGrid();
+      });
+    }
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        state.famousQuery = '';
+        if (searchInput) searchInput.value = '';
+        clearBtn.hidden = true;
+        renderFamousGrid();
+      });
+    }
+
+    if (resetFilterBtn) {
+      resetFilterBtn.addEventListener('click', () => {
+        state.famousCategory = 'All';
+        state.famousQuery = '';
+        if (searchInput) searchInput.value = '';
+        if (clearBtn) clearBtn.hidden = true;
+        renderFamousCategoryPills();
+        renderFamousGrid();
+      });
+    }
+
+    // Inspector preview controls
+    const previewResetBtn = document.getElementById('btn-famous-preview-reset');
+    if (previewResetBtn) {
+      previewResetBtn.addEventListener('click', () => {
+        const current = FamousLib.getById(state.selectedFamousId);
+        if (current) renderFamousPreview(current);
+      });
+    }
+
+    const previewIntegralBtn = document.getElementById('btn-famous-preview-integral');
+    if (previewIntegralBtn) {
+      previewIntegralBtn.addEventListener('click', () => {
+        state.famousShadeIntegral = !state.famousShadeIntegral;
+        const current = FamousLib.getById(state.selectedFamousId);
+        if (current) renderFamousPreview(current);
+      });
+    }
+
+    // Action buttons
+    const openBtn = document.getElementById('btn-famous-open-grapher');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const current = FamousLib.getById(state.selectedFamousId);
+        if (current) openFamousInMainGrapher(current);
+      });
+    }
+
+    const overlayBtn = document.getElementById('btn-famous-overlay');
+    if (overlayBtn) {
+      overlayBtn.addEventListener('click', () => {
+        const current = FamousLib.getById(state.selectedFamousId);
+        if (current && current.mode === 'cartesian') {
+          overlayFamousOnCurrentGraph(current);
+        }
+      });
+    }
+
+    const copyBtn = document.getElementById('btn-famous-copy-eq');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        const current = FamousLib.getById(state.selectedFamousId);
+        if (!current) return;
+        const text =
+          current.mode === 'parametric'
+            ? `x(t) = ${current.expressions[0]}; y(t) = ${current.expressions[1]}`
+            : current.mode === 'polar'
+              ? `r(theta) = ${current.expressions[0]}`
+              : current.expressions.join('  |  ');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => setFamousFeedback('Copied evaluator equation to clipboard!'),
+            () => setFamousFeedback(`Equation: ${text}`)
+          );
+        } else {
+          setFamousFeedback(`Equation: ${text}`);
+        }
+      });
+    }
+
+    renderFamousCategoryPills();
+    renderFamousGrid();
+    if (state.selectedFamousId) {
+      selectFamousGraph(state.selectedFamousId);
+    }
+  }
+
+  /* =========================================================================
+   * TAB 3: MATRIX & LINEAR SYSTEMS (Ax = b)
    * ========================================================================= */
 
   const MATRIX_PRESETS = {
@@ -1930,6 +2444,7 @@
     renderCalculatorDisplay();
 
     initGrapher();
+    initFamousGraphsTab();
     initMatrixTab();
     initComplexTab();
     initSolverCalculusUnitsTab();

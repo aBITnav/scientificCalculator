@@ -1,0 +1,65 @@
+# SciCalc Studio — Engineering Scientific Calculator, 2D Grapher & Famous Graphs Library
+
+> Zero-build, zero-dependency static web workbench (`HTML5 + CSS3 + ES6 JS`) live at https://abitnav.github.io/scientificCalculator/
+
+## Machine-Readable Catalog & Modules
+
+- Full Famous Graphs JSON Catalog (27 iconic curves): https://abitnav.github.io/scientificCalculator/catalog.json
+- Safe Math Expression Parser & AST Compiler (zero `eval()`): https://abitnav.github.io/scientificCalculator/evaluator.js
+- Engineering Calculus, Matrix, Complex/Phasor, Solvers & Units Engine: https://abitnav.github.io/scientificCalculator/engineering.js
+- Interactive HiDPI 2D Grapher & Pure SVG Curve Sampler: https://abitnav.github.io/scientificCalculator/grapher.js
+- Famous Graphs JS Dataset Module (27 curves + search helpers): https://abitnav.github.io/scientificCalculator/famous-graphs.js
+- Source Repository: https://github.com/aBITnav/scientificCalculator
+
+## Famous Graphs Catalog (27 Curves across 5 Categories)
+
+### AI & Probability (5)
+- `gaussian-bell` — Gaussian Bell Curve (Normal PDF): `exp(-x^2/2)/sqrt(2*pi)`
+- `sigmoid-logistic` — Sigmoid & Derivative (Logistic): `1/(1+exp(-x))`, `exp(-x)/(1+exp(-x))^2`
+- `silu-swish-softplus` — SiLU / Swish vs. Softplus: `x/(1+exp(-x))`, `ln(1+exp(x))`
+- `shannon-entropy` — Shannon Binary Entropy: `-(x*log2(x)+(1-x)*log2(1-x))` on `(0, 1)`
+- `tanh-sech2` — Hyperbolic Tangent & Sech²: `tanh(x)`, `1 - tanh(x)^2`
+
+### Physics & Signals (7)
+- `sinc-cardinal` — Sinc Function — Cardinal Sine: `sin(pi*x)/(pi*x)`
+- `damped-oscillator` — Damped Harmonic Oscillator: `exp(-0.25*x)*cos(3*x)`, `exp(-0.25*x)`
+- `fourier-square-gibbs` — Fourier Square Wave & Gibbs: `(4/pi)*(sin(x)+sin(3*x)/3+sin(5*x)/5+sin(7*x)/7)`
+- `mexican-hat-wavelet` — Mexican Hat / Ricker Wavelet: `(1-x^2)*exp(-x^2/2)`
+- `wave-packet-beats` — Wave Packet / Acoustic Beats: `cos(0.5*x)*cos(6*x)`, `cos(0.5*x)`
+- `catenary-vs-parabola` — Catenary vs. Parabola: `cosh(x)`, `1 + x^2/2`
+- `bateman-impulse` — Double-Exponential / Bateman: `2*(exp(-0.4*x)-exp(-2*x))`
+
+### Calculus & Analysis (4)
+- `witch-of-agnesi` — Witch of Agnesi / Lorentzian: `8/(x^2+4)`
+- `gamma-erlang-envelope` — Gamma / Erlang Peak Envelope: `x^3*exp(-x)`
+- `weierstrass-fractal` — Weierstrass Multi-Harmonic Fractal: `cos(x) + 0.5*cos(3*x) + 0.25*cos(9*x) + 0.125*cos(27*x)`
+- `logistic-growth` — Logistic Growth & Carrying Capacity: `10/(1+9*exp(-0.6*x))`
+
+### Polar Classics (5)
+- `temple-fay-butterfly` — Temple Fay Butterfly Curve: `r(θ) = exp(sin(theta)) - 2*cos(4*theta) + sin((2*theta - pi)/24)^5`, `θ ∈ [0, 12π]`
+- `cardioid` — Cardioid: `r(θ) = 2*(1 + cos(theta))`, `θ ∈ [0, 2π]`
+- `rhodonea-8-petal` — Rhodonea / 8-Petal Rose: `r(θ) = 3*cos(4*theta)`, `θ ∈ [0, 2π]`
+- `archimedean-spiral` — Archimedean Spiral: `r(θ) = 0.22*theta`, `θ ∈ [0, 12π]`
+- `logarithmic-golden-spiral` — Logarithmic / Golden Spiral: `r(θ) = 0.25*exp(0.18*theta)`, `θ ∈ [0, 6π]`
+
+### Parametric Geometry (6)
+- `heart-curve` — Parametric Heart Curve: `(16*sin(t)^3, 13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))`, `t ∈ [0, 2π]`
+- `lissajous-3-2` — Lissajous 3:2 Harmonic: `(3*sin(3*t + pi/2), 3*sin(2*t))`, `t ∈ [0, 2π]`
+- `lemniscate-bernoulli` — Lemniscate of Bernoulli: `(3*cos(t)/(1+sin(t)^2), 3*sin(t)*cos(t)/(1+sin(t)^2))`, `t ∈ [0, 2π]`
+- `astroid-hypocycloid` — Astroid Hypocycloid: `(3*cos(t)^3, 3*sin(t)^3)`, `t ∈ [0, 2π]`
+- `brachistochrone-cycloid` — Brachistochrone Cycloid: `(t - sin(t), 1 - cos(t))`, `t ∈ [0, 4π]`
+- `epitrochoid-spirograph` — Epitrochoid Spirograph: `(2.6*cos(t) - cos(5*t), 2.6*sin(t) - sin(5*t))`, `t ∈ [0, 2π]`
+
+## Plug-and-Play Usage (Browser or Node/JSC)
+
+```html
+<script src="https://abitnav.github.io/scientificCalculator/evaluator.js"></script>
+<script src="https://abitnav.github.io/scientificCalculator/engineering.js"></script>
+<script src="https://abitnav.github.io/scientificCalculator/grapher.js"></script>
+<script src="https://abitnav.github.io/scientificCalculator/famous-graphs.js"></script>
+<script>
+  const grapher = new Grapher2D.InteractiveGrapher(document.querySelector('#my-canvas'));
+  const butterfly = FamousGraphs.getById('temple-fay-butterfly');
+  grapher.loadPresetGraph(butterfly, { angleMode: 'RAD' });
+</script>
+```

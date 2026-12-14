@@ -1,12 +1,25 @@
-# SciCalc Studio — Engineering Scientific Calculator & 2D Graph Plotter
+# SciCalc Studio — Engineering Scientific Calculator, 2D Grapher & Famous Graphs Library
 
-A zero-build, zero-dependency **Engineering Scientific Calculator & Interactive 2D Graph Plotter** built with vanilla HTML5, CSS3, and ES6 JavaScript — featuring a custom recursive-descent math parser & AST compiler (zero `eval()` / `new Function()`), Material Design 3 + Glassmorphism UI with Dark Mode (default) & Light Mode, and 5 dedicated engineering workbench modules.
+A zero-build, zero-dependency **Engineering Scientific Calculator, Interactive 2D Graph Plotter & Famous Graphs Library** built with vanilla HTML5, CSS3, and ES6 JavaScript — featuring a custom recursive-descent math parser & AST compiler (zero `eval()` / `new Function()`), Material Design 3 + Glassmorphism UI with Dark Mode (default) & Light Mode, **27 iconic Famous Graphs with live previews & deep mathematical insights**, and 6 dedicated engineering workbench tabs.
 
 **Live Demo (GitHub Pages):** https://abitnav.github.io/scientificCalculator/
 
 ## Highlights
 
-### 1. Safe Mathematical & Engineering Engine (`evaluator.js`)
+### 1. Famous Graphs & Mathematical Insights Library (`famous-graphs.js` — 27 Iconic Curves)
+Explore **27 celebrated mathematical, physical, and AI curves** organized into **5 curated categories** with instant search, category filter pills, live mini-SVG sparklines, and a sticky **Interactive Insight Inspector**:
+- **AI & Probability (5):** Gaussian Bell Curve (Normal PDF), Sigmoid & Derivative, SiLU / Swish vs. Softplus, Shannon Binary Entropy, Hyperbolic Tangent & Sech².
+- **Physics & Signals (7):** Sinc Function (Cardinal Sine), Damped Harmonic Oscillator + Envelope, Fourier Square Wave & Gibbs Phenomenon, Mexican Hat / Ricker Wavelet, Wave Packet / Acoustic Beats, Catenary vs. Parabola, Double-Exponential / Bateman Impulse.
+- **Calculus & Analysis (4):** Witch of Agnesi / Lorentzian, Gamma / Erlang Peak Envelope, Weierstrass Multi-Harmonic Fractal, Logistic Growth & Carrying Capacity.
+- **Polar Classics (5):** Temple Fay Butterfly Curve (`θ ∈ [0, 12π]`), Cardioid, Rhodonea 8-Petal Rose, Archimedean Spiral, Logarithmic / Golden Spiral.
+- **Parametric Geometry (6):** Parametric Heart Curve, Lissajous 3:2 Harmonic, Lemniscate of Bernoulli, Astroid Hypocycloid, Brachistochrone Cycloid, Epitrochoid Spirograph.
+- **Interactive Inspector & One-Click Grapher Handoff:**
+  - Live HiDPI interactive preview canvas (zoom, pan, hover trace, toggle shaded definite integral).
+  - Deep **Mathematical Insights**, **Real-World Engineering / Physics / AI Applications**, and **"Did You Know?"** historical takeaways.
+  - **"Open in Interactive Grapher →"** loads the exact curve(s), coordinate mode, parameter bounds, ideal viewport, and shaded definite integral directly into the main Grapher.
+  - **"Overlay on Current Graph"** appends Cartesian curves to `f₂–f₄` for instant side-by-side comparison.
+
+### 2. Safe Mathematical & Engineering Engine (`evaluator.js`)
 - **Pure recursive-descent parser & AST compiler** — zero `eval()` or dynamic code execution.
 - **Variables & Assignment:** Supports `x`, `t`, `theta` / `θ`, `Ans`, plus user-defined persistent variables (e.g., `a = 9.81`, `v0 = 25`).
 - **Full Scientific Function Set:**
@@ -18,22 +31,25 @@ A zero-build, zero-dependency **Engineering Scientific Calculator & Interactive 
 - **Number Display Formats:** `NORM`, `ENG` (exponents of `10^(3k)` with live SI prefix badge like `4.70 k`, `22.0 μ`), `SCI`, and `FIX` (0–10 decimals).
 - **Memory Registers:** `MC`, `MR`, `M+`, `M-`, `MS` with live memory indicator.
 
-### 2. Interactive HiDPI 2D Graph Plotter (`grapher.js`)
-- **Cartesian (`y = f(x)`):** Plot up to **4 simultaneous functions** (`f₁`..`f₄`) with color-coded curves, visibility toggles, and engineering presets (Damped Sine, Cubic + Derivative, Gaussian Bell, Sinc, Asymptotes).
-- **Polar (`r = f(θ)`):** Plots polar roses, cardioids, spirals, and butterfly curves with radial rings & angular spokes.
-- **Parametric (`x(t), y(t)`):** Plots Lissajous figures, hypotrochoids, and damped orbits with start/end markers.
-- **Interactive Viewport:** Cursor-centered mouse-wheel zoom, click-drag pan, Zoom In / Out / Reset, grid toggle, smart discontinuity detection (cleanly handles `tan(x)` and `1/x`), and **Export PNG**.
-- **Live Calculus Analysis on Canvas:**
-  - Hover crosshair with live `(x, f(x))`, numerical derivative **`f′(x)`**, and tangent line segment.
-  - **Find Roots** on the visible viewport with glowing coordinate markers directly on the canvas.
-  - **Definite Integral `∫[a, b] f(x) dx`** (Composite Simpson's rule) with **translucent area shading** directly on the canvas.
+### 3. Interactive HiDPI 2D Graph Plotter (`grapher.js`)
+- **Cartesian (`y = f(x)`):** Plot up to **4 simultaneous functions** (`f₁`..`f₄`) with color-coded curves, visibility toggles, and engineering presets.
+- **Polar (`r = f(θ)`):** Adaptive high-density sampling (up to 4,800 samples) for custom `θ` ranges like `[0, 12π]` Butterfly Curves & Spirals.
+- **Parametric (`x(t), y(t)`):** Configurable `[tMin, tMax]` bounds with start/end markers and equal-aspect framing.
+- **`loadPresetGraph(preset, options)` & `buildCurveSvgData(preset)`:** Programmatic one-call preset loading (mode, viewport, curves, integral shading, roots) and pure SVG sparkline generation.
+- **Interactive Viewport & Live Calculus Overlays:** Cursor-centered mouse-wheel zoom, click-drag pan, smart discontinuity detection, hover crosshair with live `f′(x)` tangent line, **Find Roots**, **Composite Simpson Definite Integral shading**, and **Export PNG**.
 
-### 3. Five Engineering Workbench Modules (`engineering.js`)
+### 4. Six Engineering Workbench Modules (`engineering.js`)
 1. **Scientific & Graph** — Side-by-side calculator + live 2D grapher on desktop, cleanly tabbed on mobile.
-2. **Matrix & Linear Systems (`Ax = b`)** — `2×2` and `3×3` `A + B`, `A − B`, `A × B`, `det(A)`, `Aᵀ`, `A⁻¹`, and Gaussian elimination solver with step-by-step row-operation trace.
-3. **Complex Numbers & AC Phasors** — Synced Rectangular (`a + bi`) and Polar (`r ∠ θ°`) arithmetic, conjugate, magnitude/phase, **Parallel Impedance (`Z₁ || Z₂`)**, and live Argand phasor vector canvas.
-4. **Equation Solver, Calculus & Engineering Units** — Quadratic & Cubic solvers (real + complex roots), numerical `d/dx`, `∫[a, b]`, root finder, and 10-category Engineering Unit Converter (Length, Mass, Temperature, Pressure, Energy, Power, Frequency, Data/Bytes, Speed, Angle).
-5. **Programmer (Base-N & 32-Bit Bitwise ALU)** — Instant `HEX / DEC / OCT / BIN` sync, interactive clickable 32-bit binary register grid, and 32-bit bitwise operations (`AND`, `OR`, `XOR`, `NOT`, `NAND`, `NOR`, `<<`, `>>`, `>>>`).
+2. **Famous Graphs (`27`)** — Searchable 27-curve gallery with live mini-SVG previews, interactive inspector, mathematical insights, and Grapher handoff.
+3. **Matrix & Linear Systems (`Ax = b`)** — `2×2` and `3×3` `A + B`, `A − B`, `A × B`, `det(A)`, `Aᵀ`, `A⁻¹`, and Gaussian elimination solver with step-by-step trace.
+4. **Complex Numbers & AC Phasors** — Synced Rectangular (`a + bi`) and Polar (`r ∠ θ°`) arithmetic, conjugate, magnitude/phase, **Parallel Impedance (`Z₁ || Z₂`)**, and live Argand phasor canvas.
+5. **Equation Solver, Calculus & Engineering Units** — Quadratic & Cubic solvers (real + complex roots), numerical `d/dx`, `∫[a, b]`, root finder, and 10-category Engineering Unit Converter.
+6. **Programmer (Base-N & 32-Bit Bitwise ALU)** — Instant `HEX / DEC / OCT / BIN` sync, clickable 32-bit binary register grid, and 32-bit bitwise operations.
+
+### 5. Agentic Plug-and-Play Endpoints (`llms.txt` & `catalog.json`)
+AI coding agents and external apps can consume the live catalog and zero-build JS modules directly via GitHub Pages:
+- **LLM Index:** https://abitnav.github.io/scientificCalculator/llms.txt
+- **Structured JSON Catalog (27 curves):** https://abitnav.github.io/scientificCalculator/catalog.json
 
 ## Project Structure
 
@@ -43,10 +59,13 @@ scientificCalculator/
 ├── styles.css                  # Material Design 3 + Glassmorphism Dark/Light styles
 ├── evaluator.js                # Safe recursive-descent parser & AST compiler
 ├── engineering.js              # Calculus, matrices, complex/phasors, solvers, units, Base-N
-├── grapher.js                  # HiDPI HTML5 Canvas 2D Graph Plotter & Phasor renderer
+├── grapher.js                  # HiDPI HTML5 Canvas 2D Graph Plotter, preset loader & SVG builder
+├── famous-graphs.js            # 27 Iconic Famous Graphs dataset & search/filter helpers
 ├── script.js                   # Workbench state, UI bindings, keyboard shortcuts, persistence
+├── catalog.json                # Machine-readable JSON catalog of all 27 Famous Graphs
+├── llms.txt                    # AI agent plug-and-play index & usage reference
 ├── tests/
-│   └── evaluator.test.mjs      # Comprehensive unit tests (Node.js node:test & JSC compatible)
+│   └── evaluator.test.mjs      # Unit tests covering evaluator, engineering, grapher & all 27 curves
 ├── LICENSE                     # MIT License
 └── README.md
 ```
@@ -60,7 +79,7 @@ python3 -m http.server 8000
 # Open http://localhost:8000
 ```
 
-Run the automated test suite (Node.js 18+):
+Run the automated test suite (Node.js 18+ or macOS JavaScriptCore):
 
 ```bash
 node --test

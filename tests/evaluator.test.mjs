@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import ScientificEvaluator from '../evaluator.js';
 import EngineeringEngine from '../engineering.js';
 import Grapher2D from '../grapher.js';
+import FamousGraphs from '../famous-graphs.js';
 
 const {
   evaluate,
@@ -37,7 +38,8 @@ const {
   bitwiseOp,
 } = EngineeringEngine;
 
-const { samplePolarCurve, sampleParametricCurve } = Grapher2D;
+const { samplePolarCurve, sampleParametricCurve, buildCurveSvgData } = Grapher2D;
+const { FAMOUS_GRAPHS, CATEGORIES, getById, getByCategory, searchGraphs } = FamousGraphs;
 
 function assertAlmostEqual(actual, expected, epsilon = 1e-9) {
   assert.ok(
@@ -400,5 +402,122 @@ describe('Polar/Parametric Sampling, Engineering Units, and Base-N Programmer', 
     assert.equal(tokens[0].value, 2);
     assert.equal(tokens[1].value, 'pi');
     assert.equal(tokens[tokens.length - 1].type, 'EOF');
+  });
+});
+
+describe('Famous Graphs Library (27 Iconic Curves & Insights)', () => {
+  it('contains at least 27 unique curves across all 5 categories with rich metadata', () => {
+    assert.equal(CATEGORIES.length, 5);
+    assert.ok(FAMOUS_GRAPHS.length >= 27, `Expected >= 27 famous graphs, found ${FAMOUS_GRAPHS.length}`);
+
+    const seenIds = new Set();
+    const seenNames = new Set();
+    for (const g of FAMOUS_GRAPHS) {
+      assert.ok(g.id && !seenIds.has(g.id), `Duplicate or missing id: ${g.id}`);
+      assert.ok(g.name && !seenNames.has(g.name), `Duplicate or missing name: ${g.name}`);
+      seenIds.add(g.id);
+      seenNames.add(g.name);
+
+      assert.ok(CATEGORIES.includes(g.category), `Unknown category for ${g.id}: ${g.category}`);
+      assert.ok(['cartesian', 'polar', 'parametric'].includes(g.mode), `Invalid mode for ${g.id}`);
+      assert.ok(Array.isArray(g.expressions) && g.expressions.length >= 1, `Missing expressions for ${g.id}`);
+      assert.ok(g.viewport && g.viewport.xMax > g.viewport.xMin && g.viewport.yMax > g.viewport.yMin, `Invalid viewport for ${g.id}`);
+      assert.ok(g.equationDisplay && g.summary && g.didYouKnow, `Missing copy fields for ${g.id}`);
+      assert.ok(Array.isArray(g.mathInsights) && g.mathInsights.length >= 3, `Need >= 3 insights for ${g.id}`);
+      assert.ok(Array.isArray(g.realWorldApps) && g.realWorldApps.length >= 2, `Need >= 2 apps for ${g.id}`);
+    }
+
+    assert.equal(getById('temple-fay-butterfly')?.mode, 'polar');
+    assert.equal(getByCategory('AI & Probability').length, 5);
+    assert.ok(searchGraphs('Gibbs').some((g) => g.id === 'fourier-square-gibbs'));
+  });
+
+  it('evaluates every single one of the 27 famous graph expressions at valid sample domain points', () => {
+    for (const g of FAMOUS_GRAPHS) {
+      if (g.mode === 'cartesian') {
+        const sampleXs =
+          g.id === 'shannon-entropy'
+            ? [0.1, 0.25, 0.5, 0.75, 0.9]
+            : g.id === 'sinc-cardinal'
+              ? [-2.5, -0.5, 0.5, 1.5, 2.5]
+              : [
+                  g.viewport.xMin + 0.2 * (g.viewport.xMax - g.viewport.xMin),
+                  g.viewport.xMin + 0.37 * (g.viewport.xMax - g.viewport.xMin),
+                  g.viewport.xMin + 0.53 * (g.viewport.xMax - g.viewport.xMin),
+                  g.viewport.xMin + 0.71 * (g.viewport.xMax - g.viewport.xMin),
+                  g.viewport.xMin + 0.85 * (g.viewport.xMax - g.viewport.xMin),
+                ];
+
+        for (const expr of g.expressions) {
+          const compiled = compile(expr, { angleMode: 'RAD' });
+          for (const x of sampleXs) {
+            const y = compiled.evaluate({ x });
+            assert.ok(
+              Number.isFinite(y),
+              `Expected finite value for "${g.id}" (${expr}) at x=${x}, got ${y}`
+            );
+          }
+        }
+
+        if (g.integralRange) {
+          const area = definiteIntegral(g.expressions[0], g.integralRange.a, g.integralRange.b, {
+            angleMode: 'RAD',
+            subintervals: 400,
+          });
+          assert.ok(Number.isFinite(area), `Expected finite integral for ${g.id}, got ${area}`);
+        }
+      } else if (g.mode === 'polar') {
+        assert.ok(g.paramRange && g.paramRange.max > g.paramRange.min, `Missing paramRange for ${g.id}`);
+        const pts = samplePolarCurve(g.expressions[0], g.paramRange.min, g.paramRange.max, 120, {
+          angleMode: 'RAD',
+        });
+        const valid = pts.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+        assert.equal(valid.length, 121, `Expected all 121 finite polar samples for ${g.id}`);
+      } else if (g.mode === 'parametric') {
+        assert.equal(g.expressions.length, 2, `Parametric graph ${g.id} must have [x(t), y(t)]`);
+        assert.ok(g.paramRange && g.paramRange.max > g.paramRange.min, `Missing paramRange for ${g.id}`);
+        const pts = sampleParametricCurve(
+          g.expressions[0],
+          g.expressions[1],
+          g.paramRange.min,
+          g.paramRange.max,
+          120,
+          { angleMode: 'RAD' }
+        );
+        const valid = pts.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y));
+        assert.equal(valid.length, 121, `Expected all 121 finite parametric samples for ${g.id}`);
+      }
+    }
+  });
+
+  it('generates valid SVG sparkline paths for all 27 famous graphs', () => {
+    for (const g of FAMOUS_GRAPHS) {
+      const svg = buildCurveSvgData(g);
+      assert.ok(svg.paths.length >= 1, `Expected >= 1 SVG path for ${g.id}`);
+      assert.ok(svg.validPointCount >= 50, `Expected >= 50 valid points for ${g.id}, got ${svg.validPointCount}`);
+      for (const p of svg.paths) {
+        assert.ok(p.d.startsWith('M') && p.d.includes('L'), `Invalid SVG path data for ${g.id}`);
+      }
+    }
+  });
+
+  it('matches known analytical benchmarks for iconic curves', () => {
+    // Gaussian peak at x=0 is 1/sqrt(2*pi), integral over [-1, 1] is ~0.682689
+    assertAlmostEqual(evaluate(getById('gaussian-bell').expressions[0], { variables: { x: 0 } }), 1 / Math.sqrt(2 * Math.PI), 1e-10);
+    assertAlmostEqual(definiteIntegral(getById('gaussian-bell').expressions[0], -1, 1), 0.682689492, 1e-6);
+
+    // Shannon entropy peaks at H2(0.5) = 1 bit
+    assertAlmostEqual(evaluate(getById('shannon-entropy').expressions[0], { variables: { x: 0.5 } }), 1, 1e-10);
+
+    // Sigmoid at x=0 is 0.5 and derivative is 0.25
+    const sig = getById('sigmoid-logistic');
+    assertAlmostEqual(evaluate(sig.expressions[0], { variables: { x: 0 } }), 0.5, 1e-10);
+    assertAlmostEqual(evaluate(sig.expressions[1], { variables: { x: 0 } }), 0.25, 1e-10);
+
+    // Witch of Agnesi integral over [-2, 2] is exactly 2*pi
+    assertAlmostEqual(definiteIntegral(getById('witch-of-agnesi').expressions[0], -2, 2), 2 * Math.PI, 1e-6);
+
+    // Gamma proxy x^3 * e^-x peaks at x = 3 with 27 / e^3
+    assertAlmostEqual(evaluate(getById('gamma-erlang-envelope').expressions[0], { variables: { x: 3 } }), 27 * Math.exp(-3), 1e-10);
   });
 });
