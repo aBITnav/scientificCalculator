@@ -1,15 +1,15 @@
 # SciCalc Studio — Engineering Scientific Calculator, 2D Grapher & Famous Graphs Library
 
-> Zero-build, zero-dependency static web workbench (`HTML5 + CSS3 + ES6 JS`) live at https://abitnav.github.io/scientificCalculator/
+> Zero-build, zero-dependency static web workbench (`HTML5 + CSS3 + ES6 JS`) live at https://eabhisoft.github.io/scientificCalculator/
 
 ## Machine-Readable Catalog & Modules
 
-- Full Famous Graphs JSON Catalog (27 iconic curves): https://abitnav.github.io/scientificCalculator/catalog.json
-- Safe Math Expression Parser & AST Compiler (zero `eval()`): https://abitnav.github.io/scientificCalculator/evaluator.js
-- Engineering Calculus, Matrix, Complex/Phasor, Solvers & Units Engine: https://abitnav.github.io/scientificCalculator/engineering.js
-- Interactive HiDPI 2D Grapher & Pure SVG Curve Sampler: https://abitnav.github.io/scientificCalculator/grapher.js
-- Famous Graphs JS Dataset Module (27 curves + search helpers): https://abitnav.github.io/scientificCalculator/famous-graphs.js
-- Source Repository: https://github.com/aBITnav/scientificCalculator
+- Full Famous Graphs JSON Catalog (27 iconic curves): https://eabhisoft.github.io/scientificCalculator/catalog.json
+- Safe Math Expression Parser & AST Compiler (zero `eval()`): https://eabhisoft.github.io/scientificCalculator/evaluator.js
+- Engineering Calculus, Matrix, Complex/Phasor, Solvers & Units Engine: https://eabhisoft.github.io/scientificCalculator/engineering.js
+- Interactive HiDPI 2D Grapher & Pure SVG Curve Sampler: https://eabhisoft.github.io/scientificCalculator/grapher.js
+- Famous Graphs JS Dataset Module (27 curves + search helpers): https://eabhisoft.github.io/scientificCalculator/famous-graphs.js
+- Source Repository: https://github.com/eAbhiSoft/scientificCalculator
 
 ## Famous Graphs Catalog (27 Curves across 5 Categories)
 
@@ -53,10 +53,10 @@
 ## Plug-and-Play Usage (Browser or Node/JSC)
 
 ```html
-<script src="https://abitnav.github.io/scientificCalculator/evaluator.js"></script>
-<script src="https://abitnav.github.io/scientificCalculator/engineering.js"></script>
-<script src="https://abitnav.github.io/scientificCalculator/grapher.js"></script>
-<script src="https://abitnav.github.io/scientificCalculator/famous-graphs.js"></script>
+<script src="https://eabhisoft.github.io/scientificCalculator/evaluator.js"></script>
+<script src="https://eabhisoft.github.io/scientificCalculator/engineering.js"></script>
+<script src="https://eabhisoft.github.io/scientificCalculator/grapher.js"></script>
+<script src="https://eabhisoft.github.io/scientificCalculator/famous-graphs.js"></script>
 <script>
   const grapher = new Grapher2D.InteractiveGrapher(document.querySelector('#my-canvas'));
   const butterfly = FamousGraphs.getById('temple-fay-butterfly');

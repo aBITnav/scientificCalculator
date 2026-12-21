@@ -2,7 +2,7 @@
 
 A zero-build, zero-dependency **Engineering Scientific Calculator, Interactive 2D Graph Plotter & Famous Graphs Library** built with vanilla HTML5, CSS3, and ES6 JavaScript — featuring a custom recursive-descent math parser & AST compiler (zero `eval()` / `new Function()`), Material Design 3 + Glassmorphism UI with Dark Mode (default) & Light Mode, **27 iconic Famous Graphs with live previews & deep mathematical insights**, and 6 dedicated engineering workbench tabs.
 
-**Live Demo (GitHub Pages):** https://abitnav.github.io/scientificCalculator/
+**Live Demo (GitHub Pages):** https://eabhisoft.github.io/scientificCalculator/
 
 ## Highlights
 
@@ -48,8 +48,8 @@ Explore **27 celebrated mathematical, physical, and AI curves** organized into *
 
 ### 5. Agentic Plug-and-Play Endpoints (`llms.txt` & `catalog.json`)
 AI coding agents and external apps can consume the live catalog and zero-build JS modules directly via GitHub Pages:
-- **LLM Index:** https://abitnav.github.io/scientificCalculator/llms.txt
-- **Structured JSON Catalog (27 curves):** https://abitnav.github.io/scientificCalculator/catalog.json
+- **LLM Index:** https://eabhisoft.github.io/scientificCalculator/llms.txt
+- **Structured JSON Catalog (27 curves):** https://eabhisoft.github.io/scientificCalculator/catalog.json
 
 ## Project Structure
 
@@ -87,8 +87,8 @@ node --test
 
 ## License & Copyright
 
-[![License: eAbhiSoft EASL-1.0](https://img.shields.io/badge/License-eAbhiSoft_EASL--1.0-6366f1?style=flat-square)](https://abitnav.github.io/eAbhiSoft/license.html)
+[![License: eAbhiSoft EASL-1.0](https://img.shields.io/badge/License-eAbhiSoft_EASL--1.0-6366f1?style=flat-square)](https://eabhisoft.github.io/eAbhiSoft/license.html)
 
-**Copyright © 2018–2026 [eAbhiSoft](https://abitnav.github.io/eAbhiSoft/) — Founded by [Abhinav Jha (`aBITnav`)](https://github.com/aBITnav)**
+**Copyright © 2018–2026 [eAbhiSoft](https://eabhisoft.github.io/eAbhiSoft/) — Founded by [Abhinav Jha (`aBITnav`)](https://github.com/aBITnav)**
 
-This project is an official artifact under the **eAbhiSoft** umbrella, licensed under the **[eAbhiSoft Public License v1.0 (`EASL-1.0`)](LICENSE)** (`LicenseRef-EASL-1.0`) — see [COPYRIGHT.md](COPYRIGHT.md), [NOTICE](NOTICE), and the [Interactive License Portal](https://abitnav.github.io/eAbhiSoft/license.html).
+This project is an official artifact under the **eAbhiSoft** umbrella, licensed under the **[eAbhiSoft Public License v1.0 (`EASL-1.0`)](LICENSE)** (`LicenseRef-EASL-1.0`) — see [COPYRIGHT.md](COPYRIGHT.md), [NOTICE](NOTICE), and the [Interactive License Portal](https://eabhisoft.github.io/eAbhiSoft/license.html).

@@ -1,7 +1,7 @@
 {
   "name": "SciCalc Studio — Famous Graphs & Mathematical Insights Catalog",
-  "repo": "https://github.com/aBITnav/scientificCalculator",
-  "pagesUrl": "https://abitnav.github.io/scientificCalculator/",
+  "repo": "https://github.com/eAbhiSoft/scientificCalculator",
+  "pagesUrl": "https://eabhisoft.github.io/scientificCalculator/",
   "version": "2.1.0",
   "count": 27,
   "categories": [
@@ -11,9 +11,9 @@
     "Polar Classics",
     "Parametric Geometry"
   ],
-  "evaluatorUrl": "https://abitnav.github.io/scientificCalculator/evaluator.js",
-  "grapherUrl": "https://abitnav.github.io/scientificCalculator/grapher.js",
-  "famousGraphsUrl": "https://abitnav.github.io/scientificCalculator/famous-graphs.js",
+  "evaluatorUrl": "https://eabhisoft.github.io/scientificCalculator/evaluator.js",
+  "grapherUrl": "https://eabhisoft.github.io/scientificCalculator/grapher.js",
+  "famousGraphsUrl": "https://eabhisoft.github.io/scientificCalculator/famous-graphs.js",
   "items": [
     {
       "id": "gaussian-bell",
