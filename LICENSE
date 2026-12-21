@@ -1,21 +1,91 @@
-MIT License
+eAbhiSoft Public License v1.0 (EASL-1.0)
+================================================================================
+SPDX-style identifier: LicenseRef-EASL-1.0
+Effective Date:        2026-12-20
+Original Studio Era:   2018 - Present
 
-Copyright (c) 2026 Abhinav Jha
+Copyright (c) 2018-2026 eAbhiSoft — Founded by Abhinav Jha (aBITnav)
+All rights reserved except as expressly granted below.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Official Portal:  https://abitnav.github.io/eAbhiSoft/
+License Portal:   https://abitnav.github.io/eAbhiSoft/license.html
+Source Hub:       https://github.com/aBITnav/eAbhiSoft
+Contact:          abhinav98jha@gmail.com
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+--------------------------------------------------------------------------------
+1. ZERO-COST COPYRIGHT & ENTITY NOTICE
+--------------------------------------------------------------------------------
+"eAbhiSoft" is an independent, unincorporated archival software studio and
+creative research brand founded solo by Abhinav Jha (GitHub: @aBITnav) in 2018.
+No paid corporate registration, trademark filing, or copyright office fee is
+claimed or required: original works covered by this license are protected
+automatically upon creation under applicable copyright law (including the Berne
+Convention).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+--------------------------------------------------------------------------------
+2. GRANT OF PERMISSION
+--------------------------------------------------------------------------------
+Subject to the conditions of Section 3, permission is hereby granted, free of
+charge, to any person obtaining a copy of this software, simulation, visual
+asset, dataset, documentation, or associated files (collectively, the
+"Artifact"), to deal in the Artifact without restriction, including the rights
+to:
+
+  (a) use, run, study, and execute the Artifact for personal, educational,
+      academic, research, or commercial purposes;
+  (b) copy, modify, adapt, translate, and create derivative works from the
+      Artifact; and
+  (c) publish, host, distribute, sublicense, and/or sell copies of the Artifact
+      or derivative works.
+
+--------------------------------------------------------------------------------
+3. CONDITIONS (ATTRIBUTION & NOTICE PRESERVATION)
+--------------------------------------------------------------------------------
+The rights in Section 2 are conditioned upon the following:
+
+  (a) Retain Notice: The copyright notice above, this license text (or a clear
+      copy/link to it), and any accompanying NOTICE file must be included in all
+      copies or substantial portions of the Artifact.
+  (b) Attribution: Any public redistribution, hosted demo, fork, video, paper,
+      or derivative product must display clear attribution to:
+        "Built on eAbhiSoft Artifacts — Copyright (c) 2018-2026 eAbhiSoft /
+         Abhinav Jha (aBITnav) — https://abitnav.github.io/eAbhiSoft/"
+  (c) Mark Changes: If you modify the Artifact, you should indicate briefly that
+      changes were made and keep original authorship clearly distinguishable.
+
+--------------------------------------------------------------------------------
+4. BRAND & NAME LIMITATION (NO ENDORSEMENT)
+--------------------------------------------------------------------------------
+This license does NOT grant permission to use the trade names, studio name
+("eAbhiSoft"), logos, marks, or the founder's name ("Abhinav Jha" / "aBITnav")
+for advertising, endorsement, impersonation, or suggesting official affiliation
+with your derivative product or service, except as required for reasonable and
+customary attribution under Section 3.
+
+--------------------------------------------------------------------------------
+5. THIRD-PARTY & HISTORICAL REFERENCES
+--------------------------------------------------------------------------------
+Some Artifacts discuss, visualize, or implement well-known mathematical
+theorems, open textbook problems (e.g., H.C. Verma, I.E. Irodov), scientific
+constants, or public APIs. Those underlying ideas, equations, and third-party
+references remain the property of their respective authors/owners. This license
+covers only the original code, visualizations, shaders, designs, prose, and
+curated packaging authored under eAbhiSoft.
+
+--------------------------------------------------------------------------------
+6. DISCLAIMER OF WARRANTY & LIMITATION OF LIABILITY
+--------------------------------------------------------------------------------
+THE ARTIFACT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+FITNESS FOR A PARTICULAR PURPOSE, ACCURACY, AND NONINFRINGEMENT. IN NO EVENT
+SHALL EABHISOFT, ABHINAV JHA, OR ANY CONTRIBUTORS BE LIABLE FOR ANY CLAIM,
+DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR
+OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE ARTIFACT OR THE USE
+OR OTHER DEALINGS IN THE ARTIFACT.
+
+--------------------------------------------------------------------------------
+7. COMPATIBILITY
+--------------------------------------------------------------------------------
+This license is intentionally MIT-compatible in spirit while preserving clear
+eAbhiSoft studio attribution and brand non-endorsement. For special permissions
+or commercial brand licensing inquiries, contact abhinav98jha@gmail.com.
