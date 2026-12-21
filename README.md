@@ -66,7 +66,7 @@ scientificCalculator/
 ├── llms.txt                    # AI agent plug-and-play index & usage reference
 ├── tests/
 │   └── evaluator.test.mjs      # Unit tests covering evaluator, engineering, grapher & all 27 curves
-├── LICENSE                     # MIT License
+├── LICENSE                     # eAbhiSoft Public License v1.0 (EASL-1.0)
 └── README.md
 ```
 
@@ -85,6 +85,10 @@ Run the automated test suite (Node.js 18+ or macOS JavaScriptCore):
 node --test
 ```
 
-## License
+## License & Copyright
 
-MIT © 2026 Abhinav Jha — see [LICENSE](LICENSE).
+[![License: eAbhiSoft EASL-1.0](https://img.shields.io/badge/License-eAbhiSoft_EASL--1.0-6366f1?style=flat-square)](https://abitnav.github.io/eAbhiSoft/license.html)
+
+**Copyright © 2018–2026 [eAbhiSoft](https://abitnav.github.io/eAbhiSoft/) — Founded by [Abhinav Jha (`aBITnav`)](https://github.com/aBITnav)**
+
+This project is an official artifact under the **eAbhiSoft** umbrella, licensed under the **[eAbhiSoft Public License v1.0 (`EASL-1.0`)](LICENSE)** (`LicenseRef-EASL-1.0`) — see [COPYRIGHT.md](COPYRIGHT.md), [NOTICE](NOTICE), and the [Interactive License Portal](https://abitnav.github.io/eAbhiSoft/license.html).
